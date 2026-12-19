@@ -7,6 +7,10 @@ updates:
     groups:
       python-dependencies:
         patterns: ["*"]
+    ignore:
+      # See the cap in pyproject.toml: 6.177+ ships a DLL that Smart App Control blocks.
+      - dependency-name: hypothesis
+        versions: [">=6.177"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

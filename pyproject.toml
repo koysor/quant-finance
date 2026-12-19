@@ -18,7 +18,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "hypothesis>=6.170.15",
+    # Capped below 6.177: 6.177.0 ships an unsigned native DLL that Windows Smart App
+    # Control blocks, so the test suite cannot import it on Windows dev machines.
+    "hypothesis>=6.170.15,<6.177",
     # Development tools - not installed in Docker images
     "jupyter>=1.1.1",
     "marimo>=0.25.1",
