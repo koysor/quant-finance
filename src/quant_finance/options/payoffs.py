@@ -38,7 +38,7 @@ def long_call_payoff(
     Returns:
         Payoff value(s)
     """
-    return np.maximum(np.asarray(stock_price) - strike, 0) - premium
+    return np.maximum(np.asarray(stock_price, dtype=np.float64) - strike, 0) - premium
 
 
 def short_call_payoff(
@@ -56,7 +56,7 @@ def short_call_payoff(
     Returns:
         Payoff value(s)
     """
-    return premium - np.maximum(np.asarray(stock_price) - strike, 0)
+    return premium - np.maximum(np.asarray(stock_price, dtype=np.float64) - strike, 0)
 
 
 def long_put_payoff(
@@ -74,7 +74,7 @@ def long_put_payoff(
     Returns:
         Payoff value(s)
     """
-    return np.maximum(strike - np.asarray(stock_price), 0) - premium
+    return np.maximum(strike - np.asarray(stock_price, dtype=np.float64), 0) - premium
 
 
 def short_put_payoff(
@@ -92,7 +92,7 @@ def short_put_payoff(
     Returns:
         Payoff value(s)
     """
-    return premium - np.maximum(strike - np.asarray(stock_price), 0)
+    return premium - np.maximum(strike - np.asarray(stock_price, dtype=np.float64), 0)
 
 
 def call_break_even(strike: float, premium: float) -> float:
