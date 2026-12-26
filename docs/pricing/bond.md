@@ -31,6 +31,41 @@ There is no formula for the yield in terms of the price except in the final peri
 
 The same yield can therefore give different prices. Half way through a period at a 5% yield, a 5% semi-annual bond is worth about 0.008 per 100 less under `treasury` than under `gilt`, roughly 770 on 10 million nominal.
 
+## UK gilts and US Treasuries
+
+| | UK gilt | US Treasury |
+|---|---|---|
+| Coupons | Twice a year | Twice a year |
+| Accrual | Actual/actual | Actual/actual |
+| Part period, market trading | Compound | Compound |
+| Final coupon period | Compound | Simple |
+| Auction price from yield | — | Simple interest for the part period |
+| Ex-dividend period | Seven business days | None |
+| Holidays | England and Wales | US |
+| Price usually written | Decimal: 92.050 | Points and 32nds: 92-01+ |
+
+### Worked comparison
+
+A made-up 4% bond maturing on 7 December 2036, at a 5% yield, per 100 nominal:
+
+| Settlement | | Gilt | US market | US auction |
+|---|---|---|---|---|
+| 7 September 2026, mid-period | Clean | 92.0503 | 92.0503 | 92.0432 |
+| | Accrued | 1.0055 | 1.0055 | 1.0055 |
+| | Dirty | 93.0558 | 93.0558 | 93.0487 |
+| 30 November 2026, gilt ex-dividend | Clean | 92.1949 | 92.1930 | 92.1919 |
+| | Accrued | −0.0765 | 1.9235 | 1.9235 |
+| | Dirty | 92.1184 | 94.1165 | 94.1154 |
+| 8 September 2036, final period | Clean | 99.7524 | 99.7447 | 99.7447 |
+| | Accrued | 1.0164 | 1.0164 | 1.0164 |
+| | Dirty | 100.7688 | 100.7611 | 100.7611 |
+
+- **Mid-period:** the gilt and US market prices are the same. Only the auction method differs.
+- **Ex-dividend:** the amount paid differs by about one coupon of 2, because the gilt buyer no longer receives it. The clean prices stay within 0.002 of each other, which is why markets quote clean prices.
+- **Final period:** the gilt is worth 0.0077 more per 100, or 770 on 10 million nominal.
+
+The [bond calculator](https://koysor.duckdns.org/fixed-income/bond_calculator) shows the same comparison for any terms. Quoting in 32nds is done by `price_in_32nds`.
+
 ## Ex-dividend period
 
 A gilt goes ex-dividend seven business days before a coupon date.[^dmo] A buyer settling **after** that date does not receive the coupon: it leaves the price, and accrued interest becomes \(-w\,100c/f\), which is negative. Business days exclude weekends and the bank holidays of England and Wales, which `england_bank_holidays` derives from the usual rules plus the one-off changes from 1995 to 2023. `holidays` replaces that whole calendar, so to add a holiday announced since, pass it together with the usual ones, for example `england_bank_holidays(year) | {new_date}`.

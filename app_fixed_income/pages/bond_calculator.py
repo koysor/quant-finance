@@ -1,5 +1,4 @@
 import datetime as dt
-from dataclasses import replace
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -14,6 +13,7 @@ from quant_finance.pricing.bond import (
     cash_flows,
     dirty_price,
     next_business_day,
+    price_in_32nds,
     yield_from_price,
 )
 
@@ -179,16 +179,40 @@ with st.expander("What these risk measures mean", expanded=True):
         f"| Full repricing | {actual:+.4f} |"
     )
 
-st.markdown("#### Why might another price differ?")
-auction = replace(bond, convention="treasury")
-alternative = float(dirty_price(auction, settlement, yield_))
-difference = risk.dirty_price - alternative
+st.markdown("#### UK gilt and US Treasury compared")
 st.write(
-    "At the same yield, simple interest for the part period (the US Treasury "
-    f"auction method) gives a dirty price of **{alternative:.4f}**, "
-    f"a difference of {difference:+.4f} per 100, or "
-    f"{currency}{nominal * difference / 100:+,.0f} on this trade. A quote is only "
-    "comparable with another when both use the same yield convention."
+    "The same coupon, maturity, settlement date and yield, priced under each "
+    "market's rules. In an ordinary mid-period trade the gilt and US market prices "
+    "are identical. Try a settlement date in the week before a coupon, or in the "
+    "bond's last six months, to see them part."
+)
+conventions = {
+    "UK gilt": FixedRateBond.gilt(coupon_pct / 100, maturity),
+    "US Treasury (market)": FixedRateBond.treasury(coupon_pct / 100, maturity),
+    "US Treasury (auction)": FixedRateBond.treasury(
+        coupon_pct / 100, maturity, convention="treasury"
+    ),
+}
+comparison = {}
+for name, other in conventions.items():
+    other_risk = bond_risk(other, settlement, yield_)
+    comparison[name] = {
+        "Clean price": f"{other_risk.clean_price:.4f}",
+        "Accrued interest": f"{other_risk.accrued_interest:.4f}",
+        "Dirty price": f"{other_risk.dirty_price:.4f}",
+        "DV01 per 100": f"{other_risk.dv01:.5f}",
+        "Ex-dividend period": "7 business days" if other.ex_dividend_days else "None",
+        "Price as usually written": (
+            f"{other_risk.clean_price:.3f}"
+            if name == "UK gilt"
+            else price_in_32nds(other_risk.clean_price)
+        ),
+    }
+st.table(pd.DataFrame(comparison))
+st.caption(
+    "US Treasuries are quoted in points and thirty-seconds: 92-16 means 92 and "
+    "16/32, and + adds half a thirty-second. The figures ignore the difference "
+    "between pounds and dollars: all are per 100 nominal."
 )
 
 st.markdown("#### Price against yield")

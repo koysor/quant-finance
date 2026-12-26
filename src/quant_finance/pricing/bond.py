@@ -137,6 +137,22 @@ def next_business_day(day: date, holidays: Collection[date] | None = None) -> da
             return day
 
 
+def price_in_32nds(price: float) -> str:
+    """A price as US Treasuries are quoted: points and thirty-seconds.
+
+    ``"99-16"`` is 99 and 16/32, or 99.5, and a trailing ``+`` adds half a
+    thirty-second. The price is rounded to the nearest 1/64.
+
+    Raises:
+        ValueError: If price is negative or not a number
+    """
+    if not price >= 0:
+        raise ValueError("price must not be negative")
+    points, sixty_fourths = divmod(round(price * 64), 64)
+    thirty_seconds, half = divmod(sixty_fourths, 2)
+    return f"{points}-{thirty_seconds:02d}{'+' if half else ''}"
+
+
 @dataclass(frozen=True)
 class FixedRateBond:
     """A bond paying a fixed coupon and repaying 100 at maturity.

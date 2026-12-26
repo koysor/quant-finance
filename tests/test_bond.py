@@ -25,6 +25,7 @@ from quant_finance.pricing.bond import (
     dirty_price,
     england_bank_holidays,
     next_business_day,
+    price_in_32nds,
     yield_from_price,
 )
 
@@ -171,6 +172,63 @@ class TestConventions:
         assert prices["gilt"] == pytest.approx(102.5 / 1.025**stub)
         assert prices["street"] == pytest.approx(102.5 / (1 + stub * 0.025))
         assert prices["treasury"] == pytest.approx(prices["street"])
+
+
+# The worked comparison in docs/pricing/bond.md: (settlement, then clean,
+# accrued and dirty for a gilt, a US market trade and a US auction)
+UK_US_COMPARISON = [
+    (
+        date(2026, 9, 7),
+        (92.0503, 1.0055, 93.0558),
+        (92.0503, 1.0055, 93.0558),
+        (92.0432, 1.0055, 93.0487),
+    ),
+    (
+        date(2026, 11, 30),
+        (92.1949, -0.0765, 92.1184),
+        (92.1930, 1.9235, 94.1165),
+        (92.1919, 1.9235, 94.1154),
+    ),
+    (
+        date(2036, 9, 8),
+        (99.7524, 1.0164, 100.7688),
+        (99.7447, 1.0164, 100.7611),
+        (99.7447, 1.0164, 100.7611),
+    ),
+]
+
+
+@pytest.mark.parametrize("settlement, gilt, market, auction", UK_US_COMPARISON)
+def test_documented_uk_us_comparison(settlement, gilt, market, auction):
+    maturity = date(2036, 12, 7)
+    bonds = [
+        FixedRateBond.gilt(0.04, maturity),
+        FixedRateBond.treasury(0.04, maturity),
+        FixedRateBond.treasury(0.04, maturity, convention="treasury"),
+    ]
+    for bond, expected in zip(bonds, [gilt, market, auction]):
+        risk = bond_risk(bond, settlement, 0.05)
+        actual = (risk.clean_price, risk.accrued_interest, risk.dirty_price)
+        assert actual == pytest.approx(expected, abs=5e-5)
+
+
+@pytest.mark.parametrize(
+    "price, quoted",
+    [
+        (99.5, "99-16"),
+        (92.050294, "92-01+"),
+        (100.0, "100-00"),
+        (99.999, "100-00"),
+    ],
+)
+def test_price_in_32nds(price, quoted):
+    assert price_in_32nds(price) == quoted
+
+
+@pytest.mark.parametrize("price", [-1.0, float("nan")])
+def test_price_in_32nds_rejects_nonsense(price):
+    with pytest.raises(ValueError):
+        price_in_32nds(price)
 
 
 class TestExDividend:
