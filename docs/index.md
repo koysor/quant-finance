@@ -7,6 +7,7 @@
 | [Black-Scholes-Merton](pricing/black-scholes.md) | `quant_finance.pricing.black_scholes` | European prices, Greeks and implied volatility |
 | [Binomial trees](pricing/binomial.md) | `quant_finance.pricing.binomial` | Cox-Ross-Rubinstein trees for European and American options |
 | [Put-call parity](pricing/parity.md) | `quant_finance.pricing.parity` | The model-free link between European calls and puts |
+| [Fixed-rate bonds](pricing/bond.md) | `quant_finance.pricing.bond` | Gilt and Treasury prices, yields, accrued interest and risk |
 | [Payoffs](options/payoffs.md) | `quant_finance.options.payoffs` | Single options and multi-leg strategies at expiry |
 | [Static arbitrage](options/arbitrage.md) | `quant_finance.options.arbitrage` | Model-free checks on a strip of option prices |
 | [Stochastic processes](stochastic/paths.md) | `quant_finance.stochastic.paths` | Simulated GBM, Wiener and random-walk paths |

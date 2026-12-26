@@ -28,6 +28,12 @@ The sources cited on each page, together.
 - Michaud, R. O. (1989). The Markowitz optimization enigma: is 'optimized' optimal? *Financial Analysts Journal*, 45(1), 31–42.
 - Sharpe, W. F. (1964). Capital asset prices: a theory of market equilibrium under conditions of risk. *Journal of Finance*, 19(3), 425–442.
 
+## Bonds
+
+- United Kingdom Debt Management Office (2024). *Formulae for Calculating Gilt Prices from Yields*, 4th edition.
+- United Kingdom Debt Management Office (2025). Syndicated gilt launch result notices.
+- US Department of the Treasury. *Treasury Securities Auctions Data*.
+
 ## Rates
 
 - Board of Governors of the Federal Reserve System. *Selected Interest Rates (Daily) – H.15*.

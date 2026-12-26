@@ -11,6 +11,9 @@ These hold across the library unless a function's docstring says otherwise.
 | Dividend yield | \(q\) | Continuously compounded, as a decimal. |
 | Volatility | \(\sigma\) | Annualised, as a decimal: \(0.2\) is 20 vol points. |
 | Treasury yields | | Percent, as FRED publishes them: \(4.25\) is 4.25%. |
+| Bond coupon and yield | \(c\), \(y\) | As decimals, compounded at the coupon frequency. Divide a FRED yield by 100. |
+| Bond price | \(P\) | Per 100 nominal. |
+| DV01 | | Per 100 nominal, positive when price falls as yield rises. |
 
 A continuously compounded rate \(r\) discounts a cash flow \(X\) at time \(T\) to \(X e^{-rT}\). To convert from an annually compounded rate \(R\), use \(r = \ln(1 + R)\).
 

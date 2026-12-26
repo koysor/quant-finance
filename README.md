@@ -2,6 +2,14 @@
 
 Python implementations of quantitative finance models: a tested pricing and market data library, with interactive Streamlit apps and browser-based notebooks built around it.
 
+## Bond Pricing: Gilts and Treasuries
+
+Price and yield, accrued interest, ex-dividend dates, DV01, duration and convexity, checked against 1,399 US Treasury auction prices and published UK gilt syndication results.
+
+* [Bond calculator](https://koysor.duckdns.org/fixed-income/bond_calculator) (Streamlit app)
+* [Bond price and yield, explained](https://koysor.github.io/quant-finance/bond_price_and_yield.html) (interactive notebook)
+* [Formulae, conventions and validation](https://koysor.github.io/quant-finance/docs/pricing/bond/)
+
 ## Repository Layout
 
 | Path | Contents |
@@ -78,6 +86,7 @@ Interactive Python notebooks are available via GitHub Pages at **https://koysor.
 
 These notebooks run entirely in your browser using WebAssembly (no server required). Each one is published in two versions: **view** is a read-only page showing only the outputs and interactive widgets, and **edit code** shows the Python code and lets you change and re-run it (changes are kept only in your browser):
 
+* Bond Price and Yield ([view](https://koysor.github.io/quant-finance/bond_price_and_yield.html) · [edit code](https://koysor.github.io/quant-finance/bond_price_and_yield-edit.html))
 * Asset Returns: From Random Walk to Geometric Brownian Motion ([view](https://koysor.github.io/quant-finance/random_walk_to_geometric_brownian_motion.html) · [edit code](https://koysor.github.io/quant-finance/random_walk_to_geometric_brownian_motion-edit.html))
 * Distributions: Normal vs Lognormal ([view](https://koysor.github.io/quant-finance/distributions_normal_vs_lognormal.html) · [edit code](https://koysor.github.io/quant-finance/distributions_normal_vs_lognormal-edit.html))
 * Simulate Geometric Brownian Motion Paths ([view](https://koysor.github.io/quant-finance/simulate_geometric_brownian_motion_paths.html) · [edit code](https://koysor.github.io/quant-finance/simulate_geometric_brownian_motion_paths-edit.html))
