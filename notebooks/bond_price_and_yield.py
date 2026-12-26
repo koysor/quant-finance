@@ -333,8 +333,7 @@ def _():
 
     Together they estimate a price change:
 
-    $$\frac{\Delta P}{P} \approx -D_{\text{mod}}\,\Delta y
-    + \tfrac{1}{2}\,\mathcal{C}\,(\Delta y)^2$$
+    $$\frac{\Delta P}{P} \approx -D_{\text{mod}}\,\Delta y + \tfrac{1}{2}\,\mathcal{C}\,(\Delta y)^2$$
     """)
     return
 

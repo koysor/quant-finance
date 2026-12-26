@@ -2,6 +2,7 @@
 
 import ast
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -36,6 +37,13 @@ class TestPublishedNotebook:
     def test_imports_only_browser_safe_packages(self, notebook):
         unsafe = _imported_packages(notebook) - BROWSER_SAFE_PACKAGES
         assert not unsafe, f"Move {notebook.name} to notebooks/local/: imports {unsafe}"
+
+    def test_display_maths_is_not_broken_by_markdown(self, notebook):
+        # Inside $$...$$, a line starting "+ " or "- " is read as a list item,
+        # and the formula is then shown as raw LaTeX
+        blocks = re.findall(r"\$\$(.*?)\$\$", notebook.read_text(), re.DOTALL)
+        broken = [b for b in blocks if re.search(r"^\s*[+-]\s", b, re.MULTILINE)]
+        assert not broken
 
     def test_runs_as_a_script(self, notebook):
         result = subprocess.run(
