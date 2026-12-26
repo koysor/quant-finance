@@ -33,7 +33,7 @@ The same yield can therefore give different prices. Half way through a period at
 
 ## Ex-dividend period
 
-A gilt goes ex-dividend seven business days before a coupon date.[^dmo] A buyer settling **after** that date does not receive the coupon: it leaves the price, and accrued interest becomes \(-w\,100c/f\), which is negative. Business days exclude weekends and the bank holidays of England and Wales, which `england_bank_holidays` derives from the usual rules plus the one-off changes of 2020 to 2023. Pass `holidays` to override them, for example for a holiday announced since.
+A gilt goes ex-dividend seven business days before a coupon date.[^dmo] A buyer settling **after** that date does not receive the coupon: it leaves the price, and accrued interest becomes \(-w\,100c/f\), which is negative. Business days exclude weekends and the bank holidays of England and Wales, which `england_bank_holidays` derives from the usual rules plus the one-off changes from 1995 to 2023. `holidays` replaces that whole calendar, so to add a holiday announced since, pass it together with the usual ones, for example `england_bank_holidays(year) | {new_date}`.
 
 ## First coupons
 

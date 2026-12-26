@@ -11,7 +11,9 @@ with app.setup:
 
 
 @app.function
-def cash_flows(coupon, periods, stub=1.0):
+def cash_flows(
+    coupon: float, periods: int, stub: float = 1.0
+) -> tuple[np.ndarray, np.ndarray]:
     """Times and amounts of a semi-annual bond's payments, per 100 nominal.
 
     Parameters
@@ -35,7 +37,9 @@ def cash_flows(coupon, periods, stub=1.0):
 
 
 @app.function
-def dirty_price(coupon, yield_, periods, stub=1.0, simple=False):
+def dirty_price(
+    coupon: float, yield_: float, periods: int, stub: float = 1.0, simple: bool = False
+) -> float:
     """Present value of the payments at a yield compounded twice a year.
 
     With ``simple`` the part period before the next coupon is discounted with
@@ -50,20 +54,24 @@ def dirty_price(coupon, yield_, periods, stub=1.0, simple=False):
 
 
 @app.function
-def accrued_interest(coupon, stub):
+def accrued_interest(coupon: float, stub: float) -> float:
     """Share of the next coupon earned by the seller."""
     return (1 - stub) * 100 * coupon / 2
 
 
 @app.function
-def yield_from_price(coupon, clean, periods, stub=1.0):
+def yield_from_price(
+    coupon: float, clean: float, periods: int, stub: float = 1.0
+) -> float:
     """The yield at which the bond has the given clean price."""
     target = clean + accrued_interest(coupon, stub)
     return brentq(lambda y: dirty_price(coupon, y, periods, stub) - target, -0.5, 2.0)
 
 
 @app.function
-def risk(coupon, yield_, periods, stub=1.0):
+def risk(
+    coupon: float, yield_: float, periods: int, stub: float = 1.0
+) -> tuple[float, float, float, float]:
     """Macaulay duration, modified duration, DV01 and convexity."""
     times, amounts = cash_flows(coupon, periods, stub)
     present = amounts * (1 + yield_ / 2) ** -times
@@ -226,10 +234,14 @@ def _():
 
 @app.cell
 def _(coupon, periods, price_input):
-    try:
-        _text = f"{yield_from_price(coupon, price_input.value, periods):.4%}"
-    except ValueError:
-        _text = "outside the range searched"
+    # The value is None while the box is empty
+    if price_input.value is None:
+        _text = "enter a price"
+    else:
+        try:
+            _text = f"{yield_from_price(coupon, price_input.value, periods):.4%}"
+        except ValueError:
+            _text = "outside the range searched"
     mo.md(f"**Implied yield: {_text}**")
     return
 

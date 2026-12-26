@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import streamlit as st
+from pandas.tseries.holiday import USFederalHolidayCalendar
 
 from quant_finance.pricing.bond import (
     FixedRateBond,
@@ -12,7 +13,7 @@ from quant_finance.pricing.bond import (
     business_days_before,
     cash_flows,
     dirty_price,
-    england_bank_holidays,
+    next_business_day,
     yield_from_price,
 )
 
@@ -26,14 +27,13 @@ st.write(
 )
 
 
-def next_business_day(day: dt.date) -> dt.date:
-    day += dt.timedelta(days=1)
-    while day.weekday() >= 5 or day in england_bank_holidays(day.year):
-        day += dt.timedelta(days=1)
-    return day
-
-
 market = st.radio("Bond type", ["UK gilt", "US Treasury"], horizontal=True)
+
+today = dt.date.today()
+us_holidays = None
+if market == "US Treasury":
+    calendar = USFederalHolidayCalendar()
+    us_holidays = set(calendar.holidays(today, today + dt.timedelta(days=14)).date)
 
 col1, col2, col3 = st.columns(3)
 with col1:
@@ -47,7 +47,7 @@ with col1:
 with col2:
     settlement = st.date_input(
         "Settlement date",
-        value=next_business_day(dt.date.today()),
+        value=next_business_day(today, us_holidays),
         min_value=dt.date(1990, 1, 1),
         max_value=dt.date(2080, 12, 31),
         help="Gilts and Treasuries usually settle one business day after the trade",
@@ -192,7 +192,9 @@ st.write(
 )
 
 st.markdown("#### Price against yield")
-grid = np.linspace(max(yield_ - 0.03, -0.02), yield_ + 0.03, 121)
+# Stop at -2% unless the quote itself is that low, so it stays on the line
+low = max(yield_ - 0.03, min(-0.02, yield_ - 0.01))
+grid = np.linspace(low, yield_ + 0.03, 121)
 accrued = risk.accrued_interest
 fig, ax = plt.subplots(figsize=(10, 4))
 ax.plot(grid * 100, dirty_price(bond, settlement, grid) - accrued, label="Price")
@@ -232,9 +234,10 @@ if bond.ex_dividend_days:
 
 st.markdown("#### The formula")
 st.write(
-    "The dirty price is the present value of the payments. With $w$ the fraction of "
-    "a coupon period to the next payment, $f$ payments a year and $n$ full periods "
-    "after the next payment date:"
+    "The dirty price is the present value of the payments. With $c$ the annual "
+    "coupon rate and $y$ the yield, both as decimals, $w$ the fraction of a coupon "
+    "period to the next payment date, $f$ payments a year and $n$ full periods "
+    "after that date:"
 )
 latex_price = r"""P = v^{w} \left( \sum_{i=0}^{n} \frac{100c}{f} v^{i} + 100 v^{n} \right),
 \qquad v = \frac{1}{1 + y/f}"""
@@ -243,7 +246,8 @@ st.code(latex_price, language="latex")
 st.write(
     "A US Treasury quote uses this formula too, except once only the final payment "
     "remains, when it switches to simple interest. Coupon dates are not moved for "
-    "weekends, and accrual is actual/actual. Ex-dividend dates use England and Wales "
+    "weekends, and accrual is actual/actual. In an ex-dividend period the next "
+    "coupon (the $i = 0$ term) is left out. Ex-dividend dates use England and Wales "
     "bank holidays. New issues with short or long first coupons are supported by the "
     "library but not by this page."
 )

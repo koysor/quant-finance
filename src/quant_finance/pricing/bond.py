@@ -26,7 +26,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date, timedelta
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -40,11 +40,19 @@ GILT_EX_DIVIDEND_DAYS = 7
 
 # Bank holidays moved or added by proclamation, which no rule can predict
 _ADDED_HOLIDAYS = {
+    1995: [date(1995, 5, 8)],
+    1999: [date(1999, 12, 31)],
+    2002: [date(2002, 6, 3), date(2002, 6, 4)],
+    2011: [date(2011, 4, 29)],
+    2012: [date(2012, 6, 4), date(2012, 6, 5)],
     2020: [date(2020, 5, 8)],
     2022: [date(2022, 6, 2), date(2022, 6, 3), date(2022, 9, 19)],
     2023: [date(2023, 5, 8)],
 }
 _REMOVED_HOLIDAYS = {
+    1995: [date(1995, 5, 1)],
+    2002: [date(2002, 5, 27)],
+    2012: [date(2012, 5, 28)],
     2020: [date(2020, 5, 4)],
     2022: [date(2022, 5, 30)],
 }
@@ -115,6 +123,20 @@ def business_days_before(
     return day
 
 
+def next_business_day(day: date, holidays: Collection[date] | None = None) -> date:
+    """The first business day after ``day``.
+
+    Args:
+        day: Date to count forward from
+        holidays: Non-working weekdays (default: England and Wales bank holidays)
+    """
+    while True:
+        day += timedelta(days=1)
+        closed = holidays if holidays is not None else england_bank_holidays(day.year)
+        if day.weekday() < 5 and day not in closed:
+            return day
+
+
 @dataclass(frozen=True)
 class FixedRateBond:
     """A bond paying a fixed coupon and repaying 100 at maturity.
@@ -155,7 +177,9 @@ class FixedRateBond:
             if self.issue_date is None or self.first_coupon <= self.issue_date:
                 raise ValueError("first_coupon needs an earlier issue_date")
             if self.first_coupon not in _quasi_dates(self, self.issue_date):
-                raise ValueError("first_coupon must be a coupon date before maturity")
+                raise ValueError(
+                    "first_coupon must be a coupon date no later than maturity"
+                )
 
     @classmethod
     def gilt(
@@ -164,7 +188,7 @@ class FixedRateBond:
         maturity: date,
         issue_date: date | None = None,
         first_coupon: date | None = None,
-    ) -> "FixedRateBond":
+    ) -> Self:
         """A conventional UK gilt: semi-annual, with an ex-dividend period."""
         return cls(
             coupon,
@@ -182,7 +206,7 @@ class FixedRateBond:
         maturity: date,
         convention: Convention = "street",
         issue_date: date | None = None,
-    ) -> "FixedRateBond":
+    ) -> Self:
         """A US Treasury note or bond: semi-annual, no ex-dividend period."""
         return cls(coupon, maturity, convention=convention, issue_date=issue_date)
 
@@ -358,22 +382,24 @@ def _discounted(
     return result
 
 
-def _present_values(
-    bond: FixedRateBond, schedule: _Schedule, y: NDArray[np.float64]
-) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
-    """Dirty price and its first two derivatives in yield."""
+def _derivatives(
+    bond: FixedRateBond,
+    schedule: _Schedule,
+    y: NDArray[np.float64],
+    pv: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """First and second derivatives of the dirty price in yield.
+
+    ``pv`` is the present value of each payment at ``y``, from _discounted.
+    """
     f = bond.frequency
-    pv = _discounted(bond, schedule, y)
     a, k = _discounting(bond, schedule)
     base = 1.0 + y[..., np.newaxis] / f
     part = 1.0 + a * y[..., np.newaxis] / f
+    # -d ln(discount factor) / dy, then the second derivative over the factor
     slope = k / f / base + a / f / part
     curve = slope**2 + k / f**2 / base**2 + a**2 / f**2 / part**2
-    return (
-        np.sum(pv, axis=-1),
-        -np.sum(slope * pv, axis=-1),
-        np.sum(curve * pv, axis=-1),
-    )
+    return -np.sum(slope * pv, axis=-1), np.sum(curve * pv, axis=-1)
 
 
 def dirty_price(
@@ -395,8 +421,8 @@ def dirty_price(
             negative that a discount factor is not positive
     """
     schedule = _schedule(bond, settlement, holidays)
-    price, _, _ = _present_values(bond, schedule, np.asarray(yield_, np.float64))
-    result: NDArray[np.float64] = np.asarray(price)[()]
+    pv = _discounted(bond, schedule, np.asarray(yield_, np.float64))
+    result: NDArray[np.float64] = np.asarray(np.sum(pv, axis=-1))[()]
     return result
 
 
@@ -432,8 +458,7 @@ def yield_from_price(
     target = price + schedule.accrued
 
     def error(y: float) -> float:
-        value, _, _ = _present_values(bond, schedule, np.asarray(y))
-        return float(value) - target
+        return float(np.sum(_discounted(bond, schedule, np.asarray(y)))) - target
 
     low, high = -0.9, 1.0
     while error(high) > 0 and high < 1e6:
@@ -459,11 +484,11 @@ def bond_risk(
     """
     schedule = _schedule(bond, settlement, holidays)
     y = np.asarray(yield_, np.float64)
-    value, first, second = _present_values(bond, schedule, y)
-    dirty, slope = float(value), float(first)
+    pv = _discounted(bond, schedule, y)
+    first, second = _derivatives(bond, schedule, y, pv)
+    dirty, slope = float(np.sum(pv)), float(first)
     modified = -slope / dirty
     times = (schedule.periods + schedule.stub) / bond.frequency
-    pv = _discounted(bond, schedule, y)
     return BondRisk(
         clean_price=dirty - schedule.accrued,
         accrued_interest=schedule.accrued,

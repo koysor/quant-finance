@@ -24,6 +24,7 @@ from quant_finance.pricing.bond import (
     clean_price,
     dirty_price,
     england_bank_holidays,
+    next_business_day,
     yield_from_price,
 )
 
@@ -227,6 +228,27 @@ class TestBankHolidays:
     def test_one_off_changes(self):
         assert date(2022, 9, 19) in england_bank_holidays(2022)
         assert date(2022, 5, 30) not in england_bank_holidays(2022)
+
+    @pytest.mark.parametrize(
+        "added, removed",
+        [
+            (date(1995, 5, 8), date(1995, 5, 1)),
+            (date(1999, 12, 31), None),
+            (date(2002, 6, 4), date(2002, 5, 27)),
+            (date(2011, 4, 29), None),
+            (date(2012, 6, 5), date(2012, 5, 28)),
+        ],
+    )
+    def test_earlier_one_off_changes(self, added, removed):
+        assert added in england_bank_holidays(added.year)
+        assert removed not in england_bank_holidays(added.year)
+
+    def test_jubilee_moves_the_ex_date(self):
+        assert business_days_before(date(2012, 6, 7), 7) == date(2012, 5, 25)
+
+    def test_next_business_day(self):
+        assert next_business_day(date(2026, 12, 24)) == date(2026, 12, 29)
+        assert next_business_day(date(2026, 12, 24), holidays=[]) == date(2026, 12, 25)
 
 
 class TestCouponDates:
