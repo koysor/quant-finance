@@ -23,6 +23,7 @@ nav = [
     { "Black-Scholes-Merton" = "pricing/black-scholes.md" },
     { "Binomial trees" = "pricing/binomial.md" },
     { "Put-call parity" = "pricing/parity.md" },
+    { "Fixed-rate bonds" = "pricing/bond.md" },
   ] },
   { "Options" = [
     { "Payoffs and strategies" = "options/payoffs.md" },

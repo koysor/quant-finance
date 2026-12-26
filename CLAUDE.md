@@ -8,7 +8,7 @@ This is a quantitative finance educational repository that demonstrates Python i
 
 1. **Quantitative Finance App** (`app_quant_finance/`) - Educational content covering stochastic processes, Greeks, volatility modelling, risk management, and mathematical finance concepts
 2. **Options App** (`app_options/`) - Focused on options pricing models including binomial trees, Black-Scholes, and option payoffs
-3. **Fixed Income App** (`app_fixed_income/`) - Fixed income markets: the US Treasury yield curve, from live FRED data
+3. **Fixed Income App** (`app_fixed_income/`) - Fixed income markets: a gilt and Treasury bond calculator, and the US Treasury yield curve from live FRED data
 4. **Portfolio Management App** (`app_portfolio_management/`) - Modern Portfolio Theory, CAPM, and alpha analysis
 
 ## Architecture
@@ -25,14 +25,14 @@ The codebase follows a modular structure:
 
 - **`app_fixed_income/`** - Streamlit app for fixed income and bonds
   - `fixed_income.py` - Main entry point
-  - `pages/` - Treasury yield curve page (live data from FRED via `quant_finance.rates`)
+  - `pages/` - Bond calculator (`quant_finance.pricing.bond`) and Treasury yield curve (live data from FRED via `quant_finance.rates`)
 
 - **`app_portfolio_management/`** - Streamlit app for portfolio management
   - `portfolio_management.py` - Main entry point
   - `pages/` - MPT, CAPM, and alpha analysis pages
 
 - **`src/quant_finance/`** - Installable library; put reusable calculations here, not in pages
-  - `pricing/` - Pricing models, Greeks, implied volatility and no-arbitrage relationships (`black_scholes`, `binomial`, `parity`)
+  - `pricing/` - Pricing models, Greeks, implied volatility and no-arbitrage relationships (`black_scholes`, `binomial`, `parity`), and gilt and Treasury bond pricing and risk (`bond`)
   - `options/` - Option and multi-leg strategy payoffs
   - `portfolio/` - Modern Portfolio Theory and CAPM (`mpt`, `capm`)
   - `stochastic/` - Simulated paths (GBM, Wiener process, random walk)
