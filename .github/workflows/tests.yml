@@ -1,10 +1,9 @@
 name: Tests
 
+# Run by deploy-ec2.yml, on push and pull request, so that a failing test
+# stops the deploy.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_call:
 
 permissions:
   contents: read

@@ -204,7 +204,7 @@ st.pyplot(fig)
 
 **GitHub Actions Workflows:**
 - **code-quality.yml** - Validates Ruff linting, Ruff formatting and mypy types on push/PR
-- **tests.yml** - Runs pytest suite on push/PR to main
+- **tests.yml** - Runs pytest suite; called by deploy-ec2.yml on push/PR to main, which deploys only if it passes
 - **deploy-ec2.yml** - Deploys applications to AWS EC2
 - **deploy-marimo.yml** - Deploys Marimo notebooks to GitHub Pages
 - **ec2-disk-report.yml** - Manual, read-only disk usage report for the EC2 host

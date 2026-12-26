@@ -54,7 +54,7 @@ The applications will be available at the following ports:
 *   **Testing:** Unit tests are in the `tests/` directory. Run them with `uv run pytest tests/ -v --tb=short`. The `tests/test_option_payoffs.py` module provides coverage for option payoff calculations.
 *   **CI/CD:** GitHub Actions workflows in `.github/workflows/`:
     *   `code-quality.yml` checks ruff formatting, ruff linting and mypy types, and builds the docs, on every push and pull request.
-    *   `tests.yml` runs the pytest suite on every push and pull request.
+    *   `tests.yml` runs the pytest suite; `deploy-ec2.yml` calls it on every push and pull request and deploys only if it passes.
     *   `deploy-ec2.yml` builds the Docker images and deploys them to EC2.
     *   `deploy-marimo.yml` exports the marimo notebooks to WebAssembly, builds the library docs, and deploys both to GitHub Pages.
     *   `ec2-disk-report.yml` (manual only) reports disk usage on the EC2 host without changing anything.

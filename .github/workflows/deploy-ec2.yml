@@ -35,8 +35,13 @@ jobs:
   # docker/docker-bake.hcl). Each app is built on the base image from the same
   # run, not on base:latest from the registry, so a pull request that changes
   # dependencies is built and tested with them (pull requests push nothing).
+  tests:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tests.yml
+
   build:
-    needs: code-quality
+    needs: [code-quality, tests]
     runs-on: ubuntu-latest
     permissions:
       contents: read

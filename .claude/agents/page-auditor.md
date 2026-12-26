@@ -12,6 +12,8 @@ Scan every file matching `app_*/pages/*.py`.
 
 ## Conventions to Check
 
+`tests/test_page_conventions.py` already enforces conventions 1, 2 and 6, and that each page has explanatory text (part of 3). Do not check those again: mark 1, 2 and 6 as covered by tests, and for 3 judge only whether the explanation is educational.
+
 ### 1. Page Config
 
 Each page must call `st.set_page_config()` with `layout="wide"` and the correct icon for its app:
