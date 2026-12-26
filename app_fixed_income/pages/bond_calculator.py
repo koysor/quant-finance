@@ -114,6 +114,71 @@ st.write(
     f"{currency}{nominal * risk.dv01 / 100:,.0f}."
 )
 
+with st.expander("What these risk measures mean", expanded=True):
+    st.write(
+        "Below, $P$ is the dirty price per 100, $y$ the yield as a decimal, and "
+        "$t_i$ and $\\text{PV}_i$ the time in years to payment $i$ and its present "
+        "value. The worked figures use the bond entered above."
+    )
+
+    st.markdown("**Macaulay duration**: the average time to the payments.")
+    latex_macaulay = r"D_{\text{mac}} = \frac{\sum_i t_i \, \text{PV}_i}{P}"
+    st.latex(latex_macaulay)
+    st.code(latex_macaulay, language="latex")
+    st.write(
+        "Each payment's time is weighted by its share of today's value. Here it is "
+        f"**{risk.macaulay_duration:.3f} years**."
+    )
+
+    st.markdown(
+        "**Modified duration**: the fraction of value lost per unit rise in yield."
+    )
+    latex_modified = r"D_{\text{mod}} = -\frac{1}{P} \frac{dP}{dy}"
+    st.latex(latex_modified)
+    st.code(latex_modified, language="latex")
+    st.write(
+        f"Here it is **{risk.modified_duration:.3f}**: a rise in yield of one "
+        "percentage point lowers the value by roughly "
+        f"{risk.modified_duration:.2f}%."
+    )
+    # Simple interest on a single remaining payment breaks the usual relation
+    if bond.convention == "gilt" or len(flows) > 1:
+        st.write(
+            "With compound interest it also equals "
+            f"$D_{{\\text{{mac}}}} / (1 + y/2)$ = {risk.macaulay_duration:.3f} / "
+            f"{1 + yield_ / 2:.5f}."
+        )
+
+    st.markdown("**DV01**: the fall in price for a one basis point rise in yield.")
+    latex_dv01 = r"\text{DV01} = -\frac{dP}{dy} \times 0.0001"
+    st.latex(latex_dv01)
+    st.code(latex_dv01, language="latex")
+    st.write(
+        f"Per 100 it is {risk.modified_duration:.3f} × {risk.dirty_price:.4f} × "
+        f"0.0001 = **{risk.dv01:.5f}**, or "
+        f"**{currency}{nominal * risk.dv01 / 100:,.0f}** on the nominal."
+    )
+
+    st.markdown("**Convexity**: how much the price-yield line curves.")
+    latex_convexity = r"\mathcal{C} = \frac{1}{P} \frac{d^2P}{dy^2}"
+    st.latex(latex_convexity)
+    st.code(latex_convexity, language="latex")
+    move = 0.01
+    actual = float(dirty_price(bond, settlement, yield_ + move)) - risk.dirty_price
+    duration_only = -risk.modified_duration * risk.dirty_price * move
+    with_convexity = duration_only + 0.5 * risk.convexity * risk.dirty_price * move**2
+    st.write(
+        f"Here it is **{risk.convexity:.2f}**. Duration assumes a straight line, and "
+        "convexity corrects for the curve, which matters for large moves. For a rise "
+        "of one percentage point (100 basis points), the price per 100 changes by:"
+    )
+    st.markdown(
+        "| Estimate | Price change |\n|---|---|\n"
+        f"| Duration only | {duration_only:+.4f} |\n"
+        f"| Duration and convexity | {with_convexity:+.4f} |\n"
+        f"| Full repricing | {actual:+.4f} |"
+    )
+
 st.markdown("#### Why might another price differ?")
 auction = replace(bond, convention="treasury")
 alternative = float(dirty_price(auction, settlement, yield_))
