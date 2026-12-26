@@ -91,6 +91,7 @@ Under compound discounting, \(D_{\text{mod}} = D_{\text{mac}} / (1 + y/f)\).
 
 - Every nominal US Treasury note and bond auction since 2008 with published results (1,399 auctions): the price matches to the six decimal places published.[^auctions]
 - Four gilt syndications of 2025, with short and long first coupons: the yield implied by the published price matches the published yield to 0.0001 percentage points.[^syndications]
+- [QuantLib](https://www.quantlib.org/), a development dependency used only in the tests: prices, accrued interest and yields agree under all three conventions, including ex-dividend settlement, short and long first coupons, and the final coupon period. Duration, convexity and DV01 agree where the part period is compounded. England and Wales bank holidays agree from 1996 to 2040.
 
 ## Not covered
 

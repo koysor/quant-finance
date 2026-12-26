@@ -2640,6 +2640,7 @@ dev = [
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
+    { name = "quantlib" },
     { name = "ruff" },
     { name = "sqlglot" },
     { name = "sympy" },
@@ -2670,6 +2671,7 @@ dev = [
     { name = "pre-commit", specifier = ">=3.0.0" },
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
+    { name = "quantlib", specifier = ">=1.43" },
     { name = "ruff", specifier = ">=0.17.2" },
     { name = "sqlglot", specifier = ">=28.6.0" },
     { name = "sympy", specifier = ">=1.14.0" },
@@ -2677,6 +2679,41 @@ dev = [
 docs = [
     { name = "mkdocstrings-python", specifier = ">=2.0.11" },
     { name = "zensical", specifier = ">=0.1.1" },
+]
+
+[[package]]
+name = "quantlib"
+version = "1.44.1"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3a/4a/1dc161ef2aa7251581d7e938e550b48f97b26d552863b5714348b03431f3/quantlib-1.44.1-cp314-cp314t-macosx_10_15_x86_64.whl", hash = "sha256:fb2b708758688c94e3edb2337dd2fdb547c1202217c660a44102c6007a420907", size = 16813563, upload-time = "2026-12-17T11:40:18.594Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/6e/0a5ac21fa0c80c584005ce481e706e116f3cc5ccc3c5746886a9d1304c03/quantlib-1.44.1-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:c1d450a3e427cff50e670a8a0167e7f3f7f9e1f47e629005356f61038fe52017", size = 15539977, upload-time = "2026-12-17T11:40:22.125Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/25/2b2446d5a6794ae2baeff40a8c7a2a5b3cd993716c160f918e66ea1db4dc/quantlib-1.44.1-cp314-cp314t-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1fd8df4cbd186c2551af5cf68145a0ec54bacc6900f4f07d69c8710d07718e56", size = 19810716, upload-time = "2026-12-17T11:40:25.033Z" },
+    { url = "https://files.pythonhosted.org/packages/64/cd/6ca065905c5f3bda505e77566ab7aff0a1c23e4889443bde97d51c91cd28/quantlib-1.44.1-cp314-cp314t-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:810ad1f6a585448aca2aed80a8097cb26ceaeeee215d47924be0d1ee9e5250ba", size = 21023958, upload-time = "2026-12-17T11:40:28.576Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/a5/41f0eb29beb0d46a4e21e6e7af6448e1b9b4912ca213201b78a4c528d137/quantlib-1.44.1-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:4a4170f5cce3bf1bfe50491db374b1e67c4486acb6d5d9c9e31105617ca3b540", size = 21456079, upload-time = "2026-12-17T11:40:32.321Z" },
+    { url = "https://files.pythonhosted.org/packages/01/23/4fa788344610451d7c0e1ecb5d68f909c198d29f6c99718e8aafa1693198/quantlib-1.44.1-cp314-cp314t-musllinux_1_2_i686.whl", hash = "sha256:e6b4dec84ba4fe6fe70a09096d0773f92661bde80697d0eb05cc1a5e277f6c67", size = 27075497, upload-time = "2026-12-17T11:40:36.512Z" },
+    { url = "https://files.pythonhosted.org/packages/81/24/1badaa0944ead96db50952da471ed9ec43acf1442917bc51e01e5be4a709/quantlib-1.44.1-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:930c707a45c5286be1725b2c875a69f9d9557f16e80cfced7741afe43f9ba867", size = 22508921, upload-time = "2026-12-17T11:40:40.2Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/34/adf71031bab8f6f518d936b4e5b4b25ca4e700513b13e2f4e431d16510ca/quantlib-1.44.1-cp314-cp314t-win32.whl", hash = "sha256:ffcc05bce2004b8716e8b278410c80daa2d50b806d12c42dfa6e395471dac400", size = 12516591, upload-time = "2026-12-17T11:40:43.038Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/62/f4e4b7a529229f26b6aecd2b60568d6c7b48c3eae17c6f5df49479d7e6c5/quantlib-1.44.1-cp314-cp314t-win_amd64.whl", hash = "sha256:d6305194e7810cb3b2dec83a9e4661815958ddef2ca8a112a5d7966b63fc8148", size = 13577227, upload-time = "2026-12-17T11:40:46.118Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/91/5f826193070e1ec3f84ca698232afac53dfc51dae7c48074dbb939eb9118/quantlib-1.44.1-cp315-cp315t-macosx_10_15_x86_64.whl", hash = "sha256:d8b1f8355392048f82f3beba981f301000ca0df100f33b05140e80c69bf2aa84", size = 16809387, upload-time = "2026-12-17T11:40:49.435Z" },
+    { url = "https://files.pythonhosted.org/packages/2f/9b/d7c730c9f9a0e99e90524c49b817b9086536c89ed9191b63870f2c8759be/quantlib-1.44.1-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:a52eccef1e52f00afe14b3dc0eac914892f7f4734b971a7d62604dfd94ac932d", size = 15538520, upload-time = "2026-12-17T11:40:52.55Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/f6/70b4adddc18afb80e16be50da08452915bebab246ab4c496c533dd9fafda/quantlib-1.44.1-cp315-cp315t-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:056d59b014e897b60e2acc98686fb8c8dd18d088968f554aee2b020d0e7dfec8", size = 19807210, upload-time = "2026-12-17T11:40:55.896Z" },
+    { url = "https://files.pythonhosted.org/packages/30/d2/5eeddeccde3806880c0de9f30ea9ce70e8512d8404a487cb18033fe21da0/quantlib-1.44.1-cp315-cp315t-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:50b45242adabc3a00e2796f26b0226f9f4ab0cbc20340fecc8ce5b4f4fee23b4", size = 21021785, upload-time = "2026-12-17T11:40:59.443Z" },
+    { url = "https://files.pythonhosted.org/packages/ca/f3/b7eb81946c437153820537b86952657859baa0143e4a25afbe262a33fde6/quantlib-1.44.1-cp315-cp315t-musllinux_1_2_aarch64.whl", hash = "sha256:7b0df3b16e38be4039d525bd6274e7f8c5e4af7b6bad591d45dda1280b3f4da9", size = 21453273, upload-time = "2026-12-17T11:41:03.792Z" },
+    { url = "https://files.pythonhosted.org/packages/99/de/2b96040a167529ad76de7d50f6c51107aae39fe2cfca52b7347090338213/quantlib-1.44.1-cp315-cp315t-musllinux_1_2_i686.whl", hash = "sha256:606aec41c4b2c6fcf4fec4b313263adc4c70cc4be99e3fa04fc1f5ff328d4e68", size = 27078038, upload-time = "2026-12-17T11:41:07.776Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/50/75f29e1e5cd9115b6051e5d4decb548b4bdecb5df2fa44c8e6e559b8d2d0/quantlib-1.44.1-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:31890e9cdeb92df39bbb46d6e39946bd4f9fd375e2ce7a2a99d03317867fc17a", size = 22507769, upload-time = "2026-12-17T11:41:11.277Z" },
+    { url = "https://files.pythonhosted.org/packages/13/b7/2993a7044153bee7bc87b1f5bf194ae788279ccf5b8f8fc8738baeda44d1/quantlib-1.44.1-cp315-cp315t-win32.whl", hash = "sha256:41668a8fd8d290072c057188ecd87767c51d60de5a35ff6e5b47c4821c59c939", size = 12482668, upload-time = "2026-12-17T11:41:14.729Z" },
+    { url = "https://files.pythonhosted.org/packages/21/60/bce8232577a6edce89e52e06099cfdac2fe3ae9388321d6027d07834cf17/quantlib-1.44.1-cp315-cp315t-win_amd64.whl", hash = "sha256:657eedc996a7e874998b46a1e950a817a0006e4a0617b26fee9fa48d85365671", size = 13496335, upload-time = "2026-12-17T11:41:17.561Z" },
+    { url = "https://files.pythonhosted.org/packages/13/2f/e6dfa80d38ff6f1d716b9f24cbfe9089f5568bfed5322249d98e08acab7e/quantlib-1.44.1-cp39-abi3-macosx_10_13_x86_64.whl", hash = "sha256:7195c0da54e5b8c90c91b5cf7dc3ed088b9bbcc2d119be2b1a62f65cb2c238fe", size = 16746030, upload-time = "2026-12-17T11:41:20.583Z" },
+    { url = "https://files.pythonhosted.org/packages/94/1d/ab4afda17348148cf3618fe2ffe19a6110c74b8be7b11161e23e433a8905/quantlib-1.44.1-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:ada063717ce0872692840958e46fb14b1f993d90f19152b126d4498f74ced314", size = 15501288, upload-time = "2026-12-17T11:41:23.77Z" },
+    { url = "https://files.pythonhosted.org/packages/33/07/d7d384f14b6f15ed843df3e420d0801cd259ccdb41b475aebaefbf0cf457/quantlib-1.44.1-cp39-abi3-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:79ac1667d71fae1dcb34e8db5a4816cc93c6cf1c7377131484027cb975dcd7ad", size = 19736337, upload-time = "2026-12-17T11:41:27.106Z" },
+    { url = "https://files.pythonhosted.org/packages/60/f0/c98510e3589cb374bf7238be9f947c58245be059d5e1f4a942f2d09648bf/quantlib-1.44.1-cp39-abi3-manylinux_2_24_i686.manylinux_2_28_i686.whl", hash = "sha256:f5fbff32bf24219c5d79847ef75440ba5c9fe5663af9e068ec51f3ed1cb8c83d", size = 24774831, upload-time = "2026-12-17T11:41:30.507Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/bf/3b1e6ad0185588f8172b1b3d13f7ad6791130bc906d8e8c7edbc97182fe2/quantlib-1.44.1-cp39-abi3-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:b3e36b9e55c28dde04e305a21267fb16943484fad52df56763af6c33e0a36e7d", size = 21095695, upload-time = "2026-12-17T11:41:34.046Z" },
+    { url = "https://files.pythonhosted.org/packages/8b/ec/ed07c8105226fce4373ad6452a7732d21ab6119d9a8e80cc40efec3d0d83/quantlib-1.44.1-cp39-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:701486824929b672f68e7ef5765bc770c6748e42a686136bff811daad300eba3", size = 21364052, upload-time = "2026-12-17T11:41:37.858Z" },
+    { url = "https://files.pythonhosted.org/packages/e8/dc/2df9a5094e77e84e0291429c6a5319bae1eb11ce83982ed031f04849067f/quantlib-1.44.1-cp39-abi3-musllinux_1_2_i686.whl", hash = "sha256:70b3e67ba50a9c3ee51b21c5829ebb98cc32e6f9dde495c04fc5802a978ca4c6", size = 26771318, upload-time = "2026-12-17T11:41:41.541Z" },
+    { url = "https://files.pythonhosted.org/packages/90/1c/ee0f9deea6651fff221d0d865d953e5cb1263e67448e60346e8b4830f2fd/quantlib-1.44.1-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:8896b9f3a2b91fa927be8fcc9e08ab81b46078fe9213f37a1196944a735dfb09", size = 22579656, upload-time = "2026-12-17T11:41:45.724Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/44/869a4a6d99c2baf5fe25d51951ac2c10b8cdc8204400b807ec3266961c00/quantlib-1.44.1-cp39-abi3-win32.whl", hash = "sha256:cf9925bf03fc34c886351ec14412f302eedd6f332c0ab94b55fce67329e08316", size = 12230093, upload-time = "2026-12-17T11:41:49.103Z" },
+    { url = "https://files.pythonhosted.org/packages/2e/7f/809d4cf48bca848f1ad7d51238897b78c2dedcf083451ee4369426782638/quantlib-1.44.1-cp39-abi3-win_amd64.whl", hash = "sha256:6d69b2da9420d1473233c1c6fa5b1e3b3ad1b6dc035f1c166b18f31e53ec1fcb", size = 13289863, upload-time = "2026-12-17T11:41:52.224Z" },
 ]
 
 [[package]]
