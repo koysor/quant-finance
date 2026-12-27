@@ -11,6 +11,7 @@ Two official sources check the calculations independently:
 import importlib.util
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -419,7 +420,9 @@ def notebook():
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module
+    # The functions live in cells, so their code shows in the published view
+    _, definitions = module.app.run()
+    return SimpleNamespace(**definitions)
 
 
 class TestNotebookAgreesWithLibrary:

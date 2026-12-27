@@ -216,10 +216,19 @@ def _():
 
 
 @app.cell
-def _(dirty_price):
-    def yield_from_price(coupon: float, price: float, periods: int) -> float:
-        """The yield at which the bond has the given price on a coupon date."""
-        return brentq(lambda y: dirty_price(coupon, y, periods) - price, -0.5, 2.0)
+def _(accrued_interest, dirty_price):
+    def yield_from_price(
+        coupon: float, clean: float, periods: int, stub: float = 1.0
+    ) -> float:
+        """The yield at which the bond has the given clean price.
+
+        On a coupon date (``stub`` of 1) there is no accrued interest, so the
+        clean price is simply the price paid. Section 4 covers other dates.
+        """
+        target = clean + accrued_interest(coupon, stub)
+        return brentq(
+            lambda y: dirty_price(coupon, y, periods, stub) - target, -0.5, 2.0
+        )
 
     mo.show_code()
     return (yield_from_price,)
