@@ -116,11 +116,9 @@ def fetch_fred_series(
     Returns:
         One float column per series, named by series ID, indexed by date
     """
-    request = urllib.request.Request(
-        fred_csv_url(series_ids, start, end),
-        headers={"User-Agent": "quant-finance/1.0"},
-    )
-    with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+    url = fred_csv_url(series_ids, start, end)
+    # Python's own User-Agent is kept: FRED has rejected custom ones
+    with urllib.request.urlopen(url, timeout=timeout) as response:  # noqa: S310
         text = response.read().decode("utf-8")
     return parse_fred_csv(text)
 

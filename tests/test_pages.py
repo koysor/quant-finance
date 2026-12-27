@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from quant_finance.rates import treasury
+from quant_finance.rates import gilt, treasury
 
 ROOT = Path(__file__).parent.parent
 PAGES = sorted(ROOT.glob("app_*/pages/*.py")) + sorted(ROOT.glob("app_*/*.py"))
@@ -37,6 +37,19 @@ def offline_fred(monkeypatch):
     monkeypatch.setattr(treasury, "fetch_fred_series", fake_fred_series)
 
 
+def fake_gilt_spot_curves(timeout=30.0):
+    """A synthetic gilt curve, in place of the Bank of England's."""
+    maturities = np.arange(0.5, 40.5, 0.5)
+    index = pd.DatetimeIndex(["2026-12-17"], name="Date")
+    return pd.DataFrame([4.0 + 0.02 * maturities], index=index, columns=maturities)
+
+
+@pytest.fixture(autouse=True)
+def offline_gilts(monkeypatch):
+    """Pages that download the gilt curve get synthetic data."""
+    monkeypatch.setattr(gilt, "fetch_gilt_spot_curves", fake_gilt_spot_curves)
+
+
 def test_pages_were_found():
     """Guards the test below against passing because the glob found nothing."""
     assert len(PAGES) >= 4
@@ -52,3 +65,30 @@ def test_page_runs(page, monkeypatch):
     for index in range(len(app.button)):
         app.button[index].click().run()
         assert not app.exception, [e.value for e in app.exception]
+
+
+class TestCurveAndSpreadsPage:
+    """The paths the smoke test cannot reach with the default inputs."""
+
+    @pytest.fixture
+    def app(self, monkeypatch):
+        monkeypatch.chdir(ROOT)
+        page = ROOT / "app_fixed_income" / "pages" / "curve_and_spreads.py"
+        return AppTest.from_file(str(page), default_timeout=120).run()
+
+    @pytest.mark.parametrize("market", ["UK gilt", "US Treasury"])
+    def test_shows_spreads_on_each_curve(self, app, market):
+        app.radio(key="market").set_value(market).run()
+        assert not app.exception
+        assert not app.error
+        assert [m.label for m in app.metric][1:3] == ["G-spread", "Z-spread"]
+
+    def test_warns_of_a_negative_spread(self, app):
+        app.number_input(key="price").set_value(130.0).run()
+        assert "negative" in app.warning[0].value
+
+    def test_explains_a_bond_the_curve_cannot_price(self, app):
+        maturity = app.date_input(key="maturity")
+        maturity.set_value(maturity.value.replace(year=2075)).run()
+        assert "beyond the curve" in app.error[0].value
+        assert not app.exception

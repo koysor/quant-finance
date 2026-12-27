@@ -24,6 +24,7 @@ nav = [
     { "Binomial trees" = "pricing/binomial.md" },
     { "Put-call parity" = "pricing/parity.md" },
     { "Fixed-rate bonds" = "pricing/bond.md" },
+    { "Credit spreads" = "pricing/spread.md" },
   ] },
   { "Options" = [
     { "Payoffs and strategies" = "options/payoffs.md" },
@@ -35,6 +36,7 @@ nav = [
     { "CAPM" = "portfolio/capm.md" },
   ] },
   { "Rates" = [
+    { "Zero curves" = "rates/curve.md" },
     { "Treasury yield curve" = "rates/treasury.md" },
   ] },
   { "Data ingestion" = "data-ingestion.md" },

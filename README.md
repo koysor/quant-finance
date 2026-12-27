@@ -10,6 +10,14 @@ Price and yield, accrued interest, ex-dividend dates, DV01, duration and convexi
 * [Bond price and yield, explained](https://koysor.github.io/quant-finance/bond_price_and_yield.html) (interactive notebook)
 * [Formulae, conventions and validation](https://koysor.github.io/quant-finance/docs/pricing/bond/)
 
+## Zero Curves and Credit Spreads
+
+Gilt and Treasury zero curves from Bank of England and FRED data, and a bond's G-spread, Z-spread and spread DV01 against them, checked against QuantLib.
+
+* [Curves and spreads](https://koysor.duckdns.org/fixed-income/curve_and_spreads) (Streamlit app)
+* [Zero curves and credit spreads, explained](https://koysor.github.io/quant-finance/curve_and_spreads.html) (interactive notebook)
+* [Curve method](https://koysor.github.io/quant-finance/docs/rates/curve/) and [spread definitions](https://koysor.github.io/quant-finance/docs/pricing/spread/)
+
 ## Repository Layout
 
 | Path | Contents |
@@ -87,6 +95,7 @@ Interactive Python notebooks are available via GitHub Pages at **https://koysor.
 These notebooks run entirely in your browser using WebAssembly (no server required). Each one is published in two versions: **view** is a read-only page showing only the outputs and interactive widgets, and **edit code** shows the Python code and lets you change and re-run it (changes are kept only in your browser):
 
 * Bond Price and Yield ([view](https://koysor.github.io/quant-finance/bond_price_and_yield.html) · [edit code](https://koysor.github.io/quant-finance/bond_price_and_yield-edit.html))
+* Zero Curves and Credit Spreads ([view](https://koysor.github.io/quant-finance/curve_and_spreads.html) · [edit code](https://koysor.github.io/quant-finance/curve_and_spreads-edit.html))
 * Asset Returns: From Random Walk to Geometric Brownian Motion ([view](https://koysor.github.io/quant-finance/random_walk_to_geometric_brownian_motion.html) · [edit code](https://koysor.github.io/quant-finance/random_walk_to_geometric_brownian_motion-edit.html))
 * Distributions: Normal vs Lognormal ([view](https://koysor.github.io/quant-finance/distributions_normal_vs_lognormal.html) · [edit code](https://koysor.github.io/quant-finance/distributions_normal_vs_lognormal-edit.html))
 * Simulate Geometric Brownian Motion Paths ([view](https://koysor.github.io/quant-finance/simulate_geometric_brownian_motion_paths.html) · [edit code](https://koysor.github.io/quant-finance/simulate_geometric_brownian_motion_paths-edit.html))

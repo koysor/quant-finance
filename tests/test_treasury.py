@@ -35,8 +35,8 @@ def fake_urlopen(monkeypatch):
     """Serve SAMPLE_CSV for any request and record the URLs requested."""
     urls = []
 
-    def urlopen(request, timeout):
-        urls.append(request.full_url)
+    def urlopen(url, timeout):
+        urls.append(url)
         return FakeResponse(SAMPLE_CSV.encode())
 
     monkeypatch.setattr(treasury.urllib.request, "urlopen", urlopen)

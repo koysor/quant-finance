@@ -1,0 +1,13 @@
+# Source: Federal Reserve H.15 via FRED, Treasury par yields, 17 December 2026.
+tenor,yield
+1M,4.31
+3M,4.4
+6M,4.6
+1Y,4.73
+2Y,4.81
+3Y,4.81
+5Y,4.82
+7Y,4.89
+10Y,4.99
+20Y,5.41
+30Y,5.38
