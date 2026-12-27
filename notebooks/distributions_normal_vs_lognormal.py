@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.19.2"
+__generated_with = "0.26.1"
 app = marimo.App(width="full")
 
 
@@ -15,96 +15,203 @@ def _():
 
 @app.cell
 def _(mo):
-    mean_slider = mo.ui.slider(start=-10, stop=10, step=0.1, value=0, label="Mean")
-    mean_slider
-    return (mean_slider,)
+    mo.md(r"""
+    # Normal and lognormal distributions
+
+    Models of asset **returns** often use the Normal distribution, which allows
+    negative values. Models of asset **prices** often use the lognormal, which does
+    not: a share price cannot fall below zero. This notebook shows how the two are
+    related.
+    """)
 
 
 @app.cell
 def _(mo):
-    std_dev_slider = mo.ui.slider(
-        start=0, stop=5, step=0.1, value=0.5, label="Standard Deviation"
+    mo.vstack(
+        [
+            mo.md(r"""
+            ## 1. The Normal distribution
+            """),
+            mo.md(r"""
+            **Notation**
+
+            | Symbol | Meaning |
+            |:---|:---|
+            | $\mu$ | Mu: the mean (average) of the Normal distribution |
+            | $\sigma$ | Sigma: its standard deviation, the typical distance from the mean |
+            """).callout(kind="info"),
+            mo.md(r"""
+            The Normal distribution is a symmetric, bell-shaped curve. Two numbers
+            describe it: $\mu$ says where the middle is, and $\sigma$ how widely the
+            values are spread. Choose them here.
+            """),
+        ]
     )
-    std_dev_slider
-    return (std_dev_slider,)
 
 
 @app.cell
 def _(mo):
-    bins_slider = mo.ui.slider(start=1, stop=100, step=1, value=30, label="Bins")
-    bins_slider
-    return (bins_slider,)
+    mean_slider = mo.ui.slider(
+        start=-2.0, stop=2.0, step=0.1, value=0.0, label=r"Mean $\mu$"
+    )
+    std_dev_slider = mo.ui.slider(
+        start=0.1, stop=1.5, step=0.1, value=0.5, label=r"Standard deviation $\sigma$"
+    )
+    mo.vstack([mean_slider, std_dev_slider])
+    return mean_slider, std_dev_slider
 
 
 @app.cell
-def _(bins_slider, mean_slider, std_dev_slider):
+def _(mean_slider, std_dev_slider):
     mean = mean_slider.value
     standard_deviation = std_dev_slider.value
-    bins = bins_slider.value
-    return bins, mean, standard_deviation
+    return mean, standard_deviation
 
 
 @app.cell
 def _(mo):
     mo.md(r"""
-    ### Normal Distribution
-
-    The Normal Distribution is symmetric and bell-shaped.  It is described by two parameters: the mean (μ) and the standard deviation (σ).
-
-    The np.random.normal function returns random numbers following a bell-shaped curve centered at loc with variability controlled by scale.
+    NumPy's `normal` method draws random numbers from this distribution: `loc` is
+    $\mu$ and `scale` is $\sigma$. The **seed** (42) fixes the random numbers, so
+    you get the same sample every time.
     """)
-    return
 
 
 @app.cell
-def _(mean, np, standard_deviation):
-    normal_data = np.random.normal(loc=mean, scale=standard_deviation, size=1_000)
+def _(mean, mo, np, standard_deviation):
+    normal_data = np.random.default_rng(42).normal(
+        loc=mean, scale=standard_deviation, size=1_000
+    )
+
+    mo.show_code()
     return (normal_data,)
 
 
 @app.cell
 def _(mo):
-    mo.md(r"""
-    ### Lognormal Distribution
+    mo.vstack(
+        [
+            mo.md(r"""
+            ## 2. The lognormal distribution
+            """),
+            mo.md(r"""
+            **Notation**
 
-    The function np.random.lognormal(mean=0.0, sigma=1.0, size=None) draws samples from a log-normal distribution.
-    The parameter mean (μ) represents the mean of the underlying normal distribution's logarithm. It is not the mean of the log-normal distribution itself, but rather the mean of the normally distributed logarithm of the random variable.
-    Sigma is the standard deviation (σ) of the underlying normal distribution's logarithm. It controls the spread of the log-normal distribution.
-    """)
-    return
+            | Symbol | Meaning |
+            |:---|:---|
+            | $X$ | A random number from the Normal distribution above |
+            | $e^X$ | $e$ (about 2.718) raised to the power $X$ |
+            """).callout(kind="info"),
+            mo.md(r"""
+            Raise $e$ to the power of a Normal number and you get a **lognormal** number,
+            $e^X$. It is always positive. The name means that its logarithm is Normal.
+
+            NumPy's `lognormal` method does this in one step. Note that its `mean` and
+            `sigma` are $\mu$ and $\sigma$ of $X$, **not** the mean and standard
+            deviation of the lognormal values themselves. With the same seed, each value
+            below is $e$ raised to the matching value above.
+            """),
+        ]
+    )
 
 
 @app.cell
-def _(mean, np, standard_deviation):
-    lognormal_data = np.random.lognormal(
+def _(mean, mo, np, standard_deviation):
+    lognormal_data = np.random.default_rng(42).lognormal(
         mean=mean, sigma=standard_deviation, size=1_000
     )
+
+    mo.show_code()
     return (lognormal_data,)
 
 
 @app.cell
 def _(mo):
     mo.md(r"""
-    ### Plot Normal vs Lognormal
+    ## 3. Side by side
+
+    Each chart sorts the 1,000 values into bars. The **median** is the middle value:
+    half the sample is below it.
     """)
-    return
 
 
 @app.cell
-def _(bins, lognormal_data, normal_data, plt):
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 6))
+def _(mo):
+    bins_slider = mo.ui.slider(
+        start=5, stop=100, step=1, value=30, label="Number of bars"
+    )
+    bins_slider
+    return (bins_slider,)
 
-    ax1.hist(normal_data, bins=bins, color="skyblue", edgecolor="black")
-    ax1.set(title="Normal Distribution", xlabel="Value", ylabel="Frequency")
 
-    ax2.hist(lognormal_data, bins=bins, color="lightgreen", edgecolor="black")
-    ax2.set(title="Lognormal Distribution", xlabel="Value", ylabel="Frequency")
+@app.cell
+def _(bins_slider, lognormal_data, normal_data, np, plt):
+    _fig, _axes = plt.subplots(1, 2, figsize=(12, 5))
+    for _ax, _data, _colour, _title in (
+        (_axes[0], normal_data, "skyblue", "Normal"),
+        (_axes[1], lognormal_data, "lightgreen", "Lognormal"),
+    ):
+        _ax.hist(_data, bins=bins_slider.value, color=_colour, edgecolor="black")
+        _ax.axvline(
+            _data.mean(), color="red", linewidth=2, label=f"Mean {_data.mean():.2f}"
+        )
+        _ax.axvline(
+            np.median(_data),
+            color="black",
+            linestyle="--",
+            linewidth=2,
+            label=f"Median {np.median(_data):.2f}",
+        )
+        _ax.set(title=_title, xlabel="Value", ylabel="Number of values")
+        _ax.legend()
+    _fig.tight_layout()
+    _fig
 
-    plt.tight_layout()
 
-    # Return the figure as the last expression to display it
-    fig
-    return
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ## Predict, then reveal
+
+    Keep $\mu$ where it is and **increase $\sigma$**. In the lognormal distribution,
+    what happens to the median and to the mean? Decide, then move the slider or open
+    the answer.
+    """)
+
+
+@app.cell
+def _(mean, mo, np, standard_deviation):
+    _wider = standard_deviation + 0.5
+    mo.accordion(
+        {
+            "Show the answer": mo.md(
+                rf"""
+                In theory the **median stays the same** and the **mean rises**. The median
+                is $e^\mu$, which does not involve $\sigma$: here {np.exp(mean):.3f}. The
+                mean is $e^{{\mu + \sigma^2/2}}$:
+                {np.exp(mean + standard_deviation**2 / 2):.3f} now, and
+                {np.exp(mean + _wider**2 / 2):.3f} with $\sigma$ = {_wider:.1f}.
+
+                A wider spread adds a long tail of very large values. They pull the average
+                up without moving the middle. The chart shows a sample of 1,000 values,
+                so its figures are close to these but not exactly equal.
+                """
+            )
+        }
+    )
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ## Summary
+
+    - The Normal distribution is symmetric, and its mean and median are the same.
+    - A lognormal value is $e^X$ for a Normal $X$: it is always positive, and skewed
+      to the right (a long tail of large values).
+    - The lognormal median is $e^{\mu}$, but its mean is $e^{\mu + \sigma^2/2}$, so
+      more spread raises the average without moving the middle.
+    """).callout(kind="info")
 
 
 if __name__ == "__main__":

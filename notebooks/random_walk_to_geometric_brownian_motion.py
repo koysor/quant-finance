@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.25.2"
+__generated_with = "0.26.1"
 app = marimo.App(width="full")
 
 
@@ -18,120 +18,172 @@ def _():
 
 @app.cell
 def _(mo):
-    mo.md(r"""
-    # Asset Returns: From Random Walk to Geometric Brownian Motion
+    mo.vstack(
+        [
+            mo.md(r"""
+            # Asset Returns: From Random Walk to Geometric Brownian Motion
 
-    Almost every model in quantitative finance, from Black–Scholes to Monte Carlo
-    value-at-risk, starts from one assumption about how asset prices move:
+            Many models in quantitative finance, from Black–Scholes to Monte Carlo
+            value-at-risk, start from one assumption about how asset prices move:
+            """),
+            mo.md(r"""
+            **Notation**
 
-    $$dS = \mu S\,dt + \sigma S\,dX.$$
+            | Symbol | Meaning |
+            |:---|:---|
+            | $S$ | Asset price |
+            | $dS$, $dt$ | A very small change in price, and the very short time over which it happens |
+            | $\mu$ | Mu: the drift, the expected annual growth rate of the price |
+            | $\sigma$ | Sigma: the volatility, the annual standard deviation of returns |
+            | $dX$ | A very small random shock with mean 0 (a Brownian increment) |
+            | $\Delta t$ | The length of one small time step, in years ($\Delta$, capital delta) |
+            """).callout(kind="info"),
+            mo.md(r"""
+            $$dS = \mu S\,dt + \sigma S\,dX.$$
 
-    This notebook builds that stochastic differential equation (SDE) from the ground up.
-    It starts with a simple, discrete model of **returns** as a random walk, lets the
-    time step shrink to zero to arrive at the SDE, and then solves the SDE exactly
-    with Itô's lemma.  Along the way the simulations are compared with theory.
+            This notebook builds that stochastic differential equation (SDE) from the ground up.
+            It starts with a simple, discrete model of **returns** as a random walk, lets the
+            time step shrink to zero to arrive at the SDE, and then solves the SDE exactly
+            with Itô's lemma.  Along the way the simulations are compared with theory.
 
-    You will see:
+            You will see:
 
-    1. why we model **returns** rather than prices, and why the random part scales with $\sqrt{\Delta t}$;
-    2. how the random walk becomes the SDE in the limit $\Delta t \to 0$;
-    3. a symbolic Itô's lemma derivation of the exact solution;
-    4. interactive simulations comparing the discrete random walk with the exact solution,
-       the distribution of returns and of the final price, and how the two models converge.
-    """)
-    return
-
-
-@app.cell
-def _(mo):
-    mo.md(r"""
-    ## 1. Returns, not prices
-
-    Let $S_i$ be the asset price at time $t_i = i\,\Delta t$.  The **return** over the
-    $i$-th step is the relative change in price
-
-    $$R_i = \frac{S_{i+1} - S_i}{S_i}.$$
-
-    Returns are the natural quantity to model because they do not depend on the price
-    level: a £1 move means a lot for a £10 share and very little for a £1,000 share,
-    whereas a 1% return means the same for both.  Empirically, returns over short
-    periods look roughly like independent draws from a distribution with a small mean
-    and a much larger spread.
-
-    ## 2. Returns as a random walk
-
-    The simplest model of that behaviour is
-
-    $$R_i = \mu\,\Delta t + \sigma Z_i \sqrt{\Delta t}, \qquad Z_i \sim N(0, 1) \text{ independent},$$
-
-    so that the price evolves as
-
-    $$S_{i+1} = S_i \left(1 + \mu\,\Delta t + \sigma Z_i \sqrt{\Delta t}\right).$$
-
-    | Symbol | Meaning |
-    |---|---|
-    | $S_i$ | asset price after $i$ steps, starting from $S_0$ |
-    | $\Delta t$ | length of one time step, in years |
-    | $T$ | time horizon in years, so there are $T / \Delta t$ steps |
-    | $\mu$ | drift: the expected annual growth rate of the price |
-    | $\sigma$ | volatility: the annualised standard deviation of returns |
-    | $Z_i$ | independent standard normal draws |
-
-    Each return has mean $\mathbb{E}[R_i] = \mu\,\Delta t$ and standard deviation
-    $\sigma\sqrt{\Delta t}$.
-
-    **Why $\sqrt{\Delta t}$?**  Independent returns add up, and so do their variances.
-    Over a year made of $1/\Delta t$ steps the variance of the total return is
-    $\frac{1}{\Delta t}\,\sigma^2 \Delta t = \sigma^2$, whatever the step size.  Any other
-    power of $\Delta t$ would make the yearly variance either explode or vanish as the
-    step shrinks.  The drift, in contrast, scales with $\Delta t$ itself, so over short
-    steps the noise term $\sigma\sqrt{\Delta t}$ is far larger than the drift $\mu\,\Delta t$.
-    """)
-    return
+            1. why we model **returns** rather than prices, and why the random part scales with $\sqrt{\Delta t}$;
+            2. how the random walk becomes the SDE in the limit $\Delta t \to 0$;
+            3. a symbolic Itô's lemma derivation of the exact solution;
+            4. interactive simulations comparing the discrete random walk with the exact solution,
+               the distribution of returns and of the final price, and how the two models converge.
+            """),
+        ]
+    )
 
 
 @app.cell
 def _(mo):
-    mo.md(r"""
-    ## 3. From the random walk to the SDE
+    mo.vstack(
+        [
+            mo.md(r"""
+            ## 1. Returns, not prices
+            """),
+            mo.md(r"""
+            **Notation**
 
-    Write the change in price over one step as $\delta S = S_{i+1} - S_i$:
+            | Symbol | Meaning |
+            |:---|:---|
+            | $S_i$ | Asset price after $i$ steps, starting from $S_0$ |
+            | $t_i$ | The time after $i$ steps |
+            | $R_i$ | Return over step $i$: the relative change in price |
+            """).callout(kind="info"),
+            mo.md(r"""
+            Let $S_i$ be the asset price at time $t_i = i\,\Delta t$.  The **return** over the
+            $i$-th step is the relative change in price
 
-    $$\delta S = \mu S\,\delta t + \sigma S\,Z\sqrt{\delta t}.$$
+            $$R_i = \frac{S_{i+1} - S_i}{S_i}.$$
 
-    The term $Z\sqrt{\delta t}$ is a normal random variable with mean $0$ and variance
-    $\delta t$: it is the increment of a Brownian motion over the step.  Letting the
-    step shrink to an infinitesimal $dt$ and writing that increment as $dX$ gives the
-    **stochastic differential equation for geometric Brownian motion (GBM)**:
+            Returns are the natural quantity to model because they do not depend on the price
+            level: a £1 move means a lot for a £10 share and very little for a £1,000 share,
+            whereas a 1% return means the same for both.  Empirically, returns over short
+            periods look roughly like independent draws from a distribution with a small mean
+            and a much larger spread.
+            """),
+            mo.md(r"""
+            ## 2. Returns as a random walk
+            """),
+            mo.md(r"""
+            **Notation**
 
-    $$dS = \mu S\,dt + \sigma S\,dX, \qquad dX \sim N(0, dt).$$
+            | Symbol | Meaning |
+            |:---|:---|
+            | $Z_i$ | Independent standard Normal draws |
+            | $N(0, 1)$ | The Normal distribution with mean 0 and variance 1 |
+            | $\sim$ | "Is distributed as" |
+            | $\mathbb{E}[\cdot]$ | Expectation: the long-run average |
+            | $T$ | Time horizon in years, so there are $T / \Delta t$ steps |
+            """).callout(kind="info"),
+            mo.md(r"""
+            The simplest model of that behaviour is
 
-    Here $dX$ is the Brownian increment (written $dW_t$ elsewhere in this repo), with
+            $$R_i = \mu\,\Delta t + \sigma Z_i \sqrt{\Delta t}, \qquad Z_i \sim N(0, 1) \text{ independent},$$
 
-    $$\mathbb{E}[dX] = 0, \qquad \mathbb{E}[dX^2] = dt.$$
+            so that the price evolves as
 
-    The second property is what makes stochastic calculus different from ordinary
-    calculus: $dX^2$ is of order $dt$, not $dt^2$, so it cannot be ignored when we
-    expand a function of $S$ to first order in $dt$.  In the limit we can treat
-    $dX^2 = dt$.
-    """)
-    return
+            $$S_{i+1} = S_i \left(1 + \mu\,\Delta t + \sigma Z_i \sqrt{\Delta t}\right).$$
+
+            Each return has mean $\mathbb{E}[R_i] = \mu\,\Delta t$ and standard deviation
+            $\sigma\sqrt{\Delta t}$.
+
+            **Why $\sqrt{\Delta t}$?**  Independent returns add up, and so do their variances.
+            Over a year made of $1/\Delta t$ steps the variance of the total return is
+            $\frac{1}{\Delta t}\,\sigma^2 \Delta t = \sigma^2$, whatever the step size.  Any other
+            power of $\Delta t$ would make the yearly variance either explode or vanish as the
+            step shrinks.  The drift, in contrast, scales with $\Delta t$ itself, so over short
+            steps the noise term $\sigma\sqrt{\Delta t}$ is far larger than the drift $\mu\,\Delta t$.
+            """),
+        ]
+    )
 
 
 @app.cell
 def _(mo):
-    mo.md(r"""
-    ## 4. Solving the SDE with Itô's lemma
+    mo.vstack(
+        [
+            mo.md(r"""
+            ## 3. From the random walk to the SDE
+            """),
+            mo.md(r"""
+            Write the change in price over one step as $\Delta S = S_{i+1} - S_i$, and
+            drop the step number $i$:
+            """),
+            mo.md(r"""
+            $$\Delta S = \mu S\,\Delta t + \sigma S\,Z\sqrt{\Delta t}.$$
 
-    To solve the SDE, look at $\log S$.  A Taylor expansion to second order gives
+            The term $Z\sqrt{\Delta t}$ is a Normal random variable with mean $0$ and variance
+            $\Delta t$: it is the increment of a Brownian motion over the step.  Letting the
+            step shrink to an infinitesimal $dt$ and writing that increment as $dX$ gives the
+            **stochastic differential equation for geometric Brownian motion (GBM)**:
 
-    $$d(\log S) = \frac{1}{S}\,dS - \frac{1}{2S^2}\,dS^2.$$
+            $$dS = \mu S\,dt + \sigma S\,dX, \qquad dX \sim N(0, dt).$$
 
-    Substitute $dS = \mu S\,dt + \sigma S\,dX$, replace $dX^2$ by $dt$ and drop every
-    term smaller than order $dt$ (that is $dt^2$ and $dt\,dX$, of order $dt^{3/2}$).
-    The cell below does exactly that with `sympy`.
-    """)
-    return
+            Here $dX$ is the Brownian increment (written $dW_t$ elsewhere in this repo), with
+
+            $$\mathbb{E}[dX] = 0, \qquad \mathbb{E}[dX^2] = dt.$$
+
+            The second property is what makes stochastic calculus different from ordinary
+            calculus: $dX^2$ is of order $dt$, not $dt^2$, so it cannot be ignored when we
+            expand a function of $S$ to first order in $dt$.  In the limit we can treat
+            $dX^2 = dt$.
+            """),
+        ]
+    )
+
+
+@app.cell
+def _(mo):
+    mo.vstack(
+        [
+            mo.md(r"""
+            ## 4. Solving the SDE with Itô's lemma
+            """),
+            mo.md(r"""
+            **Notation**
+
+            | Symbol | Meaning |
+            |:---|:---|
+            | $\log$ | Natural logarithm |
+            | $d(\log S)$ | A very small change in $\log S$ |
+            """).callout(kind="info"),
+            mo.md(r"""
+            To solve the SDE, look at $\log S$.  A Taylor expansion to second order gives
+            """),
+            mo.md(r"""
+            $$d(\log S) = \frac{1}{S}\,dS - \frac{1}{2S^2}\,dS^2.$$
+
+            Substitute $dS = \mu S\,dt + \sigma S\,dX$, replace $dX^2$ by $dt$ and drop every
+            term smaller than order $dt$ (that is $dt^2$ and $dt\,dX$, of order $dt^{3/2}$).
+            The cell below does exactly that with `sympy`.
+            """),
+        ]
+    )
 
 
 @app.cell
@@ -156,7 +208,7 @@ def _(mo, sp):
     mo.show_code(
         mo.md(
             rf"""
-            Full expansion before dropping terms:
+            Full expansion, with $dX^2$ already replaced by $dt$:
 
             $$d(\log S) = {sp.latex(_expanded)}$$
 
@@ -166,32 +218,46 @@ def _(mo, sp):
             """
         )
     )
-    return (expr_dlogS,)
 
 
 @app.cell
 def _(mo):
-    mo.md(r"""
-    So $\log S$ is a Brownian motion with constant drift $\mu - \tfrac{1}{2}\sigma^2$:
+    mo.vstack(
+        [
+            mo.md(r"""
+            So $\log S$ is a Brownian motion with constant drift $\mu - \tfrac{1}{2}\sigma^2$
+            and constant volatility $\sigma$:
 
-    $$d(\log S) = \left(\mu - \tfrac{1}{2}\sigma^2\right) dt + \sigma\,dX.$$
+            $$d(\log S) = \left(\mu - \tfrac{1}{2}\sigma^2\right) dt + \sigma\,dX.$$
+            """),
+            mo.md(r"""
+            **Notation**
 
-    Integrating from $0$ to $T$, with $X_T \sim N(0, T)$ the total Brownian increment,
+            | Symbol | Meaning |
+            |:---|:---|
+            | $X_T$ | The total random shock from time 0 to $T$ |
+            | $S_T$ | The price at time $T$ |
+            | $\operatorname{Var}$ | Variance: the average squared distance from the mean |
+            | $\operatorname{median}$ | The middle value: half the outcomes are below it |
+            """).callout(kind="info"),
+            mo.md(r"""
+            Integrating from $0$ to $T$, with $X_T \sim N(0, T)$ the total Brownian increment,
 
-    $$S_T = S_0 \exp\!\left(\left(\mu - \tfrac{1}{2}\sigma^2\right) T + \sigma X_T\right).$$
+            $$S_T = S_0 \exp\!\left(\left(\mu - \tfrac{1}{2}\sigma^2\right) T + \sigma X_T\right).$$
 
-    So $\log S_T$ is normal and $S_T$ is **lognormal**, with
+            So $\log S_T$ is normal and $S_T$ is **lognormal**, with
 
-    $$\mathbb{E}[S_T] = S_0 e^{\mu T}, \qquad
-    \operatorname{Var}[S_T] = S_0^2 e^{2\mu T}\left(e^{\sigma^2 T} - 1\right), \qquad
-    \operatorname{median}(S_T) = S_0 e^{(\mu - \frac{1}{2}\sigma^2) T}.$$
+            $$\mathbb{E}[S_T] = S_0 e^{\mu T}, \qquad
+            \operatorname{Var}[S_T] = S_0^2 e^{2\mu T}\left(e^{\sigma^2 T} - 1\right), \qquad
+            \operatorname{median}(S_T) = S_0 e^{(\mu - \frac{1}{2}\sigma^2) T}.$$
 
-    Because the exact solution holds over any interval, we can simulate it step by step
-    with no discretisation error:
+            Because the exact solution holds over any interval, we can simulate it step by step
+            with no discretisation error:
 
-    $$S_{i+1} = S_i \exp\!\left(\left(\mu - \tfrac{1}{2}\sigma^2\right)\Delta t + \sigma Z_i\sqrt{\Delta t}\right).$$
-    """)
-    return
+            $$S_{i+1} = S_i \exp\!\left(\left(\mu - \tfrac{1}{2}\sigma^2\right)\Delta t + \sigma Z_i\sqrt{\Delta t}\right).$$
+            """),
+        ]
+    )
 
 
 @app.cell
@@ -203,7 +269,6 @@ def _(mo):
     each random-walk path can be compared directly with the exact GBM path driven by
     the same randomness.
     """)
-    return
 
 
 @app.cell
@@ -289,7 +354,6 @@ def _(mo):
     Try a **large step** (annual) with **high volatility** to see the random walk break
     down, and a **daily** step to see the two models agree.
     """)
-    return
 
 
 @app.cell
@@ -369,7 +433,9 @@ def _(
     dt_step = T / n_steps
     time_grid = np.linspace(0.0, T, n_steps + 1)
 
-    _rng = np.random.default_rng(int(seed_input.value))
+    # The box is None while empty
+    _seed = 42 if seed_input.value is None else int(seed_input.value)
+    _rng = np.random.default_rng(_seed)
     shocks = _rng.standard_normal((n_steps, n_paths))
 
     paths_rw, returns_rw = simulate_random_walk(S0, mu, sigma, T, n_steps, shocks)
@@ -425,7 +491,6 @@ def _(S0, mu, np, paths_exact, paths_rw, plt, time_grid):
     _ax.grid(True, alpha=0.3)
     fig_paths.tight_layout()
     fig_paths
-    return
 
 
 @app.cell
@@ -433,21 +498,26 @@ def _(dt_step, mo, mu, n_paths, paths_rw, sigma):
     _n_non_positive = int((paths_rw <= 0).any(axis=0).sum())
     _drift = mu * dt_step
     _noise = sigma * dt_step**0.5
+    _ratio = (
+        f"{_noise / abs(_drift):,.1f} times the size of the drift"
+        if _drift != 0
+        else "and there is no drift"
+    )
     mo.md(
         f"""
         **Drift against noise.**  With this time step the expected return per step is
         μΔt = {_drift:.5f}, while its standard deviation is σ√Δt = {_noise:.5f},
-        about {abs(_noise / _drift) if _drift != 0 else float("inf"):,.1f} times larger.
-        Over short steps the randomness dominates; the drift only shows up over many steps.
+        {_ratio}.
+        The shorter the step, the more the randomness dominates; the drift only shows
+        up over many steps.
 
         **Can prices go negative?**  {_n_non_positive} of {n_paths:,} random-walk paths
         reached zero or below.  A random-walk step multiplies the price by
-        1 + μΔt + σZ√Δt, which is negative when Z is very negative, and that is likely
-        when σ√Δt is large.  The exact GBM multiplies by an exponential, so it always
+        1 + μΔt + σZ√Δt, which is negative when Z is very negative: this becomes more
+        likely as σ√Δt grows.  The exact GBM multiplies by an exponential, so it always
         stays positive.
         """
     ).callout(kind="info")
-    return
 
 
 @app.cell
@@ -459,7 +529,6 @@ def _(mo):
     deviation $\sigma\sqrt{\Delta t}$.  The histogram of all simulated returns should sit
     on that curve.
     """)
-    return
 
 
 @app.cell
@@ -489,7 +558,6 @@ def _(dt_step, mu, norm, np, plt, returns_rw, sigma):
     _ax.grid(True, alpha=0.3)
     fig_returns.tight_layout()
     fig_returns
-    return
 
 
 @app.cell
@@ -500,7 +568,6 @@ def _(mo):
     Under GBM, $S_T$ is lognormal: $\log S_T \sim N\!\left(\log S_0 + (\mu - \tfrac{1}{2}\sigma^2)T,\ \sigma^2 T\right)$.
     The distribution is skewed to the right, so its **median** sits below its **mean**.
     """)
-    return
 
 
 @app.cell
@@ -547,7 +614,6 @@ def _(S0, T, lognorm, mu, np, paths_exact, paths_rw, plt, sigma):
     _ax.grid(True, alpha=0.3)
     fig_terminal.tight_layout()
     fig_terminal
-    return
 
 
 @app.cell
@@ -555,7 +621,6 @@ def _(mo):
     mo.md(r"""
     ### Simulation against theory
     """)
-    return
 
 
 @app.cell
@@ -611,26 +676,29 @@ def _(
                 _theory_below,
             ],
         },
-        index=[
-            "Mean one-step return",
-            "Std of one-step return",
-            "Mean of S_T",
-            "Std of S_T",
-            "Median of S_T",
-            "P(S_T < S_0)",
-        ],
+        index=pd.Index(
+            [
+                "Mean one-step return",
+                "Std of one-step return",
+                "Mean final price",
+                "Std of final price",
+                "Median final price",
+                "Chance of ending below the start",
+            ],
+            name="Measure",
+        ),
     ).round(5)
 
     mo.vstack(
         [
             mo.md(
                 f"{n_paths:,} paths of {n_steps:,} steps.  The theory column is exact for the "
-                "one-step returns of the random walk and for the final price under GBM."
+                "one-step returns of the random walk and for the final price under GBM. "
+                "One-step returns of exact GBM differ slightly from it when the step is long."
             ),
             stats_table,
         ]
     )
-    return
 
 
 @app.cell
@@ -642,14 +710,16 @@ def _(mo):
     approach the exact solution as the step shrinks.  For each step size below, both
     models are driven by the same Brownian path: the fine daily shocks are summed to
     give the shocks for coarser steps.  The average gap
-    $\mathbb{E}\,\lvert S_T^{\text{RW}} - S_T^{\text{exact}}\rvert$ shrinks roughly in
-    proportion to $\sqrt{\Delta t}$, the strong order of convergence of Euler–Maruyama.
+    $\mathbb{E}\,\lvert S_T^{\text{RW}} - S_T^{\text{exact}}\rvert$ shrinks as the step does.
+    With small steps it is usually proportional to $\sqrt{\Delta t}$, the **strong order of
+    convergence** of Euler–Maruyama. When the drift is large compared with the
+    volatility, the error from the drift dominates and the gap shrinks faster, roughly
+    in proportion to $\Delta t$.
     """)
-    return
 
 
 @app.cell
-def _(S0, T, mu, np, sigma, simulate_gbm_exact, simulate_random_walk):
+def _(S0, T, mo, mu, np, sigma, simulate_gbm_exact, simulate_random_walk):
     _n_conv_paths = 2_000
     _fine_per_year = 252
     _n_fine = int(T * _fine_per_year)
@@ -666,6 +736,8 @@ def _(S0, T, mu, np, sigma, simulate_gbm_exact, simulate_random_walk):
         _rw, _ = simulate_random_walk(S0, mu, sigma, T, _n_coarse, _coarse)
         _ex = simulate_gbm_exact(S0, mu, sigma, T, _n_coarse, _coarse)
         convergence_rows.append((T / _n_coarse, np.mean(np.abs(_rw[-1] - _ex[-1]))))
+
+    mo.show_code()
     return (convergence_rows,)
 
 
@@ -688,7 +760,36 @@ def _(convergence_rows, np, plt):
     _ax.grid(True, which="both", alpha=0.3)
     fig_convergence.tight_layout()
     fig_convergence
-    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ## Predict, then reveal
+
+    Suppose the horizon $T$ **doubles**. Does the standard deviation of $\log S_T$
+    double too? Decide before opening the answer.
+    """)
+
+
+@app.cell
+def _(T, mo, np, sigma):
+    _now = sigma * np.sqrt(T)
+    _double = sigma * np.sqrt(2 * T)
+    mo.accordion(
+        {
+            "Show the answer": mo.md(
+                rf"""
+                **No.** It grows by a factor of $\sqrt{{2}} \approx 1.41$, from {_now:.4f}
+                to {_double:.4f}.
+
+                The **variance** $\sigma^2 T$ doubles, and the standard deviation is its
+                square root. This is why volatility over different periods is scaled by the
+                square root of time.
+                """
+            )
+        }
+    )
 
 
 @app.cell
@@ -709,7 +810,6 @@ def _(mo):
     - With small steps the random walk and the exact solution agree closely; with large
       steps and high volatility the random walk can produce negative prices.
     """).callout(kind="info")
-    return
 
 
 if __name__ == "__main__":
