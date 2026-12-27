@@ -28,6 +28,7 @@ dev = [
     "pre-commit>=3.0.0",
     "pytest>=9.0.2",
     "pytest-cov>=7.1.0",
+    "quantlib>=1.43",
     "ruff>=0.17.2",
     "sqlglot>=28.6.0",
     "sympy>=1.14.0",
