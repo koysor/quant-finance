@@ -13,38 +13,6 @@ from quant_finance.pricing.black_scholes import black_scholes_call, black_schole
 from quant_finance.pricing.parity import parity_difference
 
 st.set_page_config(page_title="Volatility Spreads", page_icon="📈", layout="wide")
-st.header("Volatility Spreads")
-
-strategy = st.selectbox(
-    "Volatility Spreads",
-    [
-        "Straddle",
-        "Strangle",
-        "Butterfly",
-        "Condor",
-        "Ratio Spread",
-        "Christmas Tree",
-        "Calendar Spread",
-        "Time Butterfly",
-        "Diagonal Spreads",
-    ],
-    index=0,
-    help="Select a volatility spread strategy to visualise.",
-)
-
-st.divider()
-
-# Common parameters
-col1, col2 = st.columns(2)
-
-with col1:
-    spot_price = st.number_input(
-        "Current Stock Price",
-        min_value=1.0,
-        value=100.0,
-        step=1.0,
-        help="Current price of the underlying stock.",
-    )
 
 RATE = 0.05  # Risk-free rate used for pricing throughout the page
 # Time assumed left on the longer-dated option when the nearer one expires
@@ -62,22 +30,6 @@ SAME_EXPIRY = {
     "Ratio Spread",
     "Christmas Tree",
 }
-if strategy in SAME_EXPIRY:
-    with col2:
-        market_vol = (
-            st.slider(
-                "Volatility for Default Premiums (%)",
-                5,
-                100,
-                25,
-                help="Each premium below defaults to its Black-Scholes price at this volatility, "
-                f"the expiry below and a {RATE:.0%} risk-free rate. Change a premium to see the "
-                "effect of mispricing.",
-            )
-            / 100
-        )
-        days_to_expiry = st.slider("Days to Expiry", 1, 365, 60)
-    expiry_years = days_to_expiry / 365
 
 
 def premium_input(label: str, option_type: str, strike: float) -> float:
@@ -160,8 +112,8 @@ def show_chart_beside_text(fig: Figure) -> DeltaGenerator:
     return text_col
 
 
-# Strategy-specific inputs and calculations
-if strategy == "Straddle":
+def show_straddle() -> None:
+    """Straddle: inputs, payoff chart and explanation."""
     with col1:
         strike = st.number_input(
             "Strike Price (ATM)",
@@ -243,7 +195,9 @@ about the direction. Common before earnings announcements or major economic even
             f"**Break-even Points:** £{break_even_lower:.2f} and £{break_even_upper:.2f}"
         )
 
-elif strategy == "Strangle":
+
+def show_strangle() -> None:
+    """Strangle: inputs, payoff chart and explanation."""
     with col1:
         put_strike = st.number_input(
             "Put Strike (Lower)",
@@ -324,7 +278,9 @@ direction. The stock needs to move further to profit compared to a straddle.
         "\n- Strangles are cheaper because both options are out-of-the-money and have lower premiums. "
     )
 
-elif strategy == "Butterfly":
+
+def show_butterfly() -> None:
+    """Butterfly: inputs, payoff chart and explanation."""
     with col1:
         lower_strike = st.number_input(
             "Lower Strike (K1)",
@@ -410,7 +366,9 @@ Ideal when implied volatility is high and expected to decrease.
             f"**Break-even Points:** £{break_even_lower:.2f} and £{break_even_upper:.2f}"
         )
 
-elif strategy == "Condor":
+
+def show_condor() -> None:
+    """Condor: inputs, payoff chart and explanation."""
     with col1:
         k1 = st.number_input("Strike K1 (Lowest)", min_value=1.0, value=85.0, step=1.0)
         k2 = st.number_input("Strike K2", min_value=1.0, value=95.0, step=1.0)
@@ -476,7 +434,9 @@ Offers a wider profit zone than a butterfly but lower maximum profit.
         st.markdown(f"**Max Profit:** £{max_profit:.2f} (between K2 and K3)")
         st.markdown(f"**Max Loss:** £{net_debit:.2f}")
 
-elif strategy == "Ratio Spread":
+
+def show_ratio_spread() -> None:
+    """Ratio Spread: inputs, payoff chart and explanation."""
     with col1:
         lower_strike = st.number_input(
             "Lower Strike (Buy)",
@@ -548,7 +508,9 @@ This strategy requires careful risk management.
         st.markdown(f"**Max Profit:** At upper strike £{upper_strike:.0f}")
         st.markdown("**Risk:** Unlimited above upper strike")
 
-elif strategy == "Christmas Tree":
+
+def show_christmas_tree() -> None:
+    """Christmas Tree: inputs, payoff chart and explanation."""
     with col1:
         k1 = st.number_input("Strike K1 (Buy 1)", min_value=1.0, value=95.0, step=1.0)
         k2 = st.number_input("Strike K2 (Sell 1)", min_value=1.0, value=100.0, step=1.0)
@@ -611,7 +573,9 @@ Loss also possible if stock stays below K1.
         st.markdown(f"**Max Profit:** £{max_profit:.2f} (at K2)")
         st.markdown("**Risk:** Unlimited above K3")
 
-elif strategy == "Calendar Spread":
+
+def show_calendar_spread() -> None:
+    """Calendar Spread: inputs, payoff chart and explanation."""
     with col1:
         strike = st.number_input(
             "Strike Price",
@@ -679,7 +643,9 @@ Profits from the faster time decay of the near-term option.
         )
         st.markdown("**Max Loss:** Limited to net debit paid")
 
-elif strategy == "Time Butterfly":
+
+def show_time_butterfly() -> None:
+    """Time Butterfly: inputs, payoff chart and explanation."""
     with col1:
         strike = st.number_input(
             "Strike Price",
@@ -744,7 +710,9 @@ A more complex time decay play than a simple calendar spread.
         st.markdown(f"**Net Debit:** £{net_debit:.2f}")
         st.markdown("**Best case:** Stock at strike at mid-term expiration")
 
-elif strategy == "Diagonal Spreads":
+
+def show_diagonal_spreads() -> None:
+    """Diagonal spread: inputs, payoff chart and explanation."""
     with col1:
         near_strike = st.number_input(
             "Near-term Strike (Sell)",
@@ -817,6 +785,61 @@ Loss if stock moves significantly against the position or IV collapses.
             f"**Ideal scenario:** Stock at near-term strike ({near_strike:.0f}) at near-term expiry"
         )
         st.markdown("**Max Loss:** Limited to net debit if stock falls significantly")
+
+
+STRATEGIES = {
+    "Straddle": show_straddle,
+    "Strangle": show_strangle,
+    "Butterfly": show_butterfly,
+    "Condor": show_condor,
+    "Ratio Spread": show_ratio_spread,
+    "Christmas Tree": show_christmas_tree,
+    "Calendar Spread": show_calendar_spread,
+    "Time Butterfly": show_time_butterfly,
+    "Diagonal Spreads": show_diagonal_spreads,
+}
+
+st.header("Volatility Spreads")
+
+strategy = st.selectbox(
+    "Volatility Spreads",
+    list(STRATEGIES),
+    index=0,
+    help="Select a volatility spread strategy to visualise.",
+)
+
+st.divider()
+
+# Common parameters
+col1, col2 = st.columns(2)
+
+with col1:
+    spot_price = st.number_input(
+        "Current Stock Price",
+        min_value=1.0,
+        value=100.0,
+        step=1.0,
+        help="Current price of the underlying stock.",
+    )
+
+if strategy in SAME_EXPIRY:
+    with col2:
+        market_vol = (
+            st.slider(
+                "Volatility for Default Premiums (%)",
+                5,
+                100,
+                25,
+                help="Each premium below defaults to its Black-Scholes price at this volatility, "
+                f"the expiry below and a {RATE:.0%} risk-free rate. Change a premium to see the "
+                "effect of mispricing.",
+            )
+            / 100
+        )
+        days_to_expiry = st.slider("Days to Expiry", 1, 365, 60)
+    expiry_years = days_to_expiry / 365
+
+STRATEGIES[strategy]()
 
 st.caption(
     "Natenberg, S. (2015). 'Option Volatility and Pricing', 2nd ed. McGraw-Hill. | "
