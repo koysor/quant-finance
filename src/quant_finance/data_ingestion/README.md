@@ -30,7 +30,6 @@ All dependencies are already in `pyproject.toml`:
 - duckdb >= 1.5.6
 - pandas >= 3.0.6
 - pyarrow (installed with streamlit), which stores cached DataFrames as Parquet
-- scipy >= 1.15.2
 
 No additional packages needed!
 
@@ -554,6 +553,8 @@ fetcher = EquityFetcher(config=config)
 
 ## Streamlit Integration
 
+These helpers are for your own Streamlit apps. The apps in this repository that show live data use `quant_finance.rates` instead.
+
 ### Helper Functions
 
 ```python
@@ -846,7 +847,7 @@ src/quant_finance/data_ingestion/
 │   └── cache_manager.py        # High-level cache management (stats, cleanup)
 ├── fetchers/
 │   ├── equity.py               # EquityFetcher — stocks, ETFs, indices
-│   ├── options.py              # OptionsFetcher — options chains and Greeks
+│   ├── options.py              # OptionsFetcher — options chains and expiries
 │   └── fixed_income.py         # FixedIncomeFetcher — treasury yields and curves
 └── utils/
     ├── rate_limiter.py         # Token bucket rate limiter
@@ -948,6 +949,7 @@ from quant_finance.data_ingestion import (
     CacheError,
     RateLimitError,
     ValidationError,
+    NoDataError,
     SymbolNotFoundError,
     ConfigurationError,
 )

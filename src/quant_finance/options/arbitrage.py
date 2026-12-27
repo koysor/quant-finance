@@ -1,5 +1,6 @@
 """Model-free static arbitrage checks on option prices."""
 
+from itertools import pairwise
 from typing import Literal
 
 import numpy as np
@@ -49,11 +50,11 @@ def static_arbitrage_violations(
     name = option_type
     violations: list[str] = []
 
-    for k, p in zip(K, P):
+    for k, p in zip(K, P, strict=True):
         if p < -tol:
             violations.append(f"The {k:g} {name} has a negative price ({p:g}).")
 
-    for (k1, p1), (k2, p2) in zip(zip(K, P), zip(K[1:], P[1:])):
+    for (k1, p1), (k2, p2) in pairwise(zip(K, P, strict=True)):
         if k1 == k2:
             if abs(p1 - p2) > tol:
                 violations.append(

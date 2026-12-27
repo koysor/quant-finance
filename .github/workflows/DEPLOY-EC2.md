@@ -7,7 +7,7 @@ This document explains the `deploy-ec2.yml` GitHub Actions workflow.
 The workflow automates the deployment of four Streamlit applications to an AWS EC2 instance. It follows a CI/CD pipeline pattern:
 
 ```
-Code Push → Code Quality → Build Base → Build App Images → Push to GHCR → Deploy to EC2 → Health Check
+Code Push → Code Quality + Tests → Build Images → Push to GHCR → Deploy to EC2 → Health Check
 ```
 
 **Key design decisions:**
@@ -29,8 +29,8 @@ on:
 
 | Trigger | When | What happens |
 |---------|------|--------------|
-| `push` | Code merged to main | Full pipeline: quality → build → push → deploy |
-| `pull_request` | PR opened/updated | Quality checks + build only (no push, no deploy) |
+| `push` | Code merged to main | Full pipeline: checks → build → push → deploy |
+| `pull_request` | PR opened/updated | Checks + build only (no push, no deploy) |
 | `workflow_dispatch` | Manual trigger in GitHub UI | Full pipeline (useful for re-deploys) |
 
 **Best practice:** Separate triggers allow PRs to validate that code compiles and images build successfully without deploying untested code to production.
@@ -82,11 +82,20 @@ uv run ruff format --check --diff .
 
 **Best practice:** Code quality checks are the first job because they're fast (~10 seconds) and catch issues early. No point building Docker images if the code has linting errors.
 
-## Job 2: Build
+## Job 2: Tests
+
+```yaml
+tests:
+  uses: ./.github/workflows/tests.yml
+```
+
+Runs the pytest suite with coverage. It runs alongside the code quality job, and the build waits for both, so a failing test stops the deploy. Type checking with mypy and the docs build run in `code-quality.yml`, which does not gate the deploy.
+
+## Job 3: Build
 
 ```yaml
 build:
-  needs: code-quality
+  needs: [code-quality, tests]
   runs-on: ubuntu-latest
   permissions:
     contents: read
@@ -134,7 +143,7 @@ Pull requests push nothing, so they skip the login.
 #### Build and Push
 
 ```yaml
-- uses: docker/bake-action@v6
+- uses: docker/bake-action@v7
   env:
     IMAGE_PREFIX: ${{ env.IMAGE_PREFIX }}
     TAG: ${{ github.sha }}
@@ -166,7 +175,7 @@ To build the same images locally (loaded into Docker, nothing pushed):
 docker buildx bake -f docker/docker-bake.hcl --load
 ```
 
-## Job 3: Deploy
+## Job 4: Deploy
 
 ```yaml
 deploy:
@@ -282,17 +291,21 @@ git reset --hard "$IMAGE_TAG"
 
 ```bash
 docker-compose -f docker-compose.prod.yml down --remove-orphans 2>/dev/null || true
+docker-compose -p docker -f docker-compose.prod.yml down --remove-orphans 2>/dev/null || true
 docker-compose down --remove-orphans 2>/dev/null || true
 ```
 
 | Flag | Purpose |
 |------|---------|
 | `-f docker-compose.prod.yml` | Use production compose file |
+| `-p docker` | Use the project name of earlier deployments |
 | `--remove-orphans` | Remove containers not defined in compose file |
 | `2>/dev/null` | Suppress error messages |
 | `\|\| true` | Don't fail if containers don't exist |
 
-**Why both commands:** Handles both scenarios—if previously deployed with prod file or dev file. The `|| true` ensures the script continues even if no containers are running.
+**Why three commands:** They cover containers started from the production file, under the old project name and from the local compose file.
+
+The script then stops and disables nginx if it is installed (Caddy replaced it) and makes sure the `caddy_data` volume exists.
 
 #### Disk Cleanup
 
@@ -325,6 +338,8 @@ This only covers Docker. For the rest of the disk, two manual workflows use the 
 for app in quant-finance options fixed-income portfolio-management; do
   docker pull "ghcr.io/koysor/quant-finance/$app:$IMAGE_TAG"
 done
+docker pull caddy:2-alpine
+docker pull ghcr.io/koysor/maths-python:latest
 ```
 
 **Why explicit pulls:** While `docker-compose up` would pull images automatically, explicit pulls provide:
@@ -332,11 +347,15 @@ done
 - Easier debugging if a specific image fails to pull
 - All images downloaded before any containers start
 
+Maths Python runs as a separate Compose project, so the prune removes its image too and the deploy pulls it again.
+
 **Note:** No authentication required because the packages are public.
 
 #### Start Services
 
 ```bash
+mkdir -p ~/flashcards-site
+cd docker
 docker-compose -f docker-compose.prod.yml up -d
 ```
 
@@ -345,36 +364,22 @@ docker-compose -f docker-compose.prod.yml up -d
 | `-f docker-compose.prod.yml` | Use production compose file (pulls from GHCR) |
 | `-d` | Detached mode (run in background) |
 
+Caddy serves the flash cards site from `~/flashcards-site`, so the directory is created first; otherwise Docker would create it owned by root. The script then updates the `~/maths-python` clone and starts that project.
+
 ### Health Check
 
-```bash
-sleep 45
+The health check step waits 45 seconds for the apps to start, then:
 
-SERVICES="quant-finance options fixed-income portfolio-management"
-for service in $SERVICES; do
-  if ! docker ps | grep -q "$service"; then
-    echo "Container $service is not running!"
-    docker logs docker-${service}-1 2>/dev/null || docker logs ${service} 2>/dev/null || true
-    exit 1
-  fi
-done
+1. **Containers** — checks that the four apps and Caddy are running, and prints the logs of one that is not
+2. **Apps** — calls each Streamlit health endpoint from inside its container, because the ports are not published on the host:
+   ```bash
+   docker-compose -f docker-compose.prod.yml exec -T options curl -f http://localhost:8501/_stcore/health
+   ```
+3. **Maths Python** — the same check in its own Compose project
+4. **Flash cards** — requests the site through Caddy, once one has been published
+5. **Caddy** — requests `http://localhost:80`
 
-curl -f http://localhost:8501/_stcore/health && echo " Quant Finance OK"
-curl -f http://localhost:8502/_stcore/health && echo " Options OK"
-curl -f http://localhost:8503/_stcore/health && echo " Fixed Income OK"
-curl -f http://localhost:8504/_stcore/health && echo " Portfolio OK"
-```
-
-**Two-phase health check:**
-
-1. **Container check** — Verify containers are running (`docker ps`)
-2. **Application check** — Verify apps respond to HTTP requests (`curl -f`)
-
-| curl flag | Purpose |
-|-----------|---------|
-| `-f` | Fail silently on HTTP errors (exit code 22 on 4xx/5xx) |
-
-**Why `sleep 45`:** Streamlit apps take time to initialise. Checking immediately would fail even for successful deployments.
+`curl -f` exits with an error on a 4xx or 5xx response, which fails the workflow.
 
 **Best practice:** Always include health checks in deployment pipelines. A deployment that "succeeds" but leaves apps broken is worse than a failed deployment—at least failures are visible.
 
@@ -394,10 +399,11 @@ curl -f http://localhost:8504/_stcore/health && echo " Portfolio OK"
 │                              GitHub Actions                                  │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │                                                                              │
-│  ┌──────────────────┐                                                        │
-│  │  code-quality    │  Ruff check + Ruff format                              │
-│  │  (ubuntu-latest) │  ~10 seconds                                           │
-│  └────────┬─────────┘                                                        │
+│  ┌──────────────────┐     ┌──────────────────┐                               │
+│  │  code-quality    │     │  tests           │                               │
+│  │  Ruff            │     │  pytest          │                               │
+│  └────────┬─────────┘     └────────┬─────────┘                               │
+│           ├────────────────────────┘                                         │
 │           │ needs                                                            │
 │           ▼                                                                  │
 │  ┌──────────────────────────────────────────────────────────────────────┐   │
@@ -431,7 +437,7 @@ curl -f http://localhost:8504/_stcore/health && echo " Portfolio OK"
                     ┌───────────────────────────────┐
                     │         AWS EC2               │
                     │   docker-compose.prod.yml     │
-                    │   Ports 8501-8504             │
+                    │   Caddy on ports 80 and 443   │
                     └───────────────────────────────┘
 ```
 
@@ -439,18 +445,10 @@ curl -f http://localhost:8504/_stcore/health && echo " Portfolio OK"
 
 ### Add a new application
 
-1. Add to the matrix:
-   ```yaml
-   - app: new-app
-     dockerfile: docker/Dockerfile.new-app
-   ```
-
-2. Add to health check:
-   ```bash
-   curl -f http://localhost:8505/_stcore/health && echo " New App OK"
-   ```
-
-3. Add to `docker-compose.prod.yml`
+1. Add `docker/Dockerfile.new-app`, and add `new-app` to `APPS` in `docker/docker-bake.hcl`
+2. Add the service to `docker-compose.yml` and `docker-compose.prod.yml`
+3. Add a route to `docker/Caddyfile`
+4. Add the service to the pull loop and the health check in `deploy-ec2.yml`
 
 ### Change deployment branch
 

@@ -88,7 +88,7 @@ The bare root (`https://koysor.duckdns.org/`) permanently redirects to `/quant/`
 
 Deployment is automated via GitHub Actions (`.github/workflows/deploy-ec2.yml`):
 
-1. **Code Quality Checks** - Ruff formatting and linting run on GitHub-hosted runners
+1. **Checks** - Ruff linting and formatting, and the pytest suite, run on GitHub-hosted runners
 2. **Build & Push Images** - One `docker buildx bake` run (`docker/docker-bake.hcl`) builds the base image and the four app images on a GitHub runner, tags each with the commit SHA (and `latest` on `main`), and pushes them to GitHub Container Registry (GHCR)
 3. **SSH Deployment** - Connects to EC2 with the runner's own OpenSSH client; deploys run one at a time, and each checks out its exact commit on the instance
 4. **Pull Images** - EC2 pulls that commit's SHA-tagged images from GHCR + Caddy from Docker Hub (no building on EC2)

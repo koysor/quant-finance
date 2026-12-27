@@ -4,11 +4,11 @@ Rate limiting utilities for API requests.
 Implements token bucket algorithm to prevent exceeding API rate limits.
 """
 
-import time
-import threading
-from contextlib import contextmanager
-from typing import Optional
 import logging
+import threading
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +63,7 @@ class TokenBucketLimiter:
         self.last_update = now
 
     def acquire(
-        self, tokens: int = 1, blocking: bool = True, timeout: Optional[float] = None
+        self, tokens: int = 1, blocking: bool = True, timeout: float | None = None
     ) -> bool:
         """Acquire tokens from the bucket.
 
@@ -145,11 +145,11 @@ class TokenBucketLimiter:
         self.acquire(tokens=1, blocking=True)
 
     @contextmanager
-    def throttle(self, tokens: int = 1):
+    def throttle(self, tokens: int = 1) -> Iterator[None]:
         """Context manager for rate-limited operations.
 
-        Automatically acquires tokens before entering the context
-        and releases control when done.
+        Acquires tokens before entering the context. Nothing is returned on
+        exit: a token bucket refills with time.
 
         Args:
             tokens: Number of tokens to acquire
@@ -163,11 +163,7 @@ class TokenBucketLimiter:
             ...     response = api.fetch_data()
         """
         self.acquire(tokens=tokens, blocking=True)
-        try:
-            yield
-        finally:
-            # No cleanup needed for token bucket
-            pass
+        yield
 
     def get_available_tokens(self) -> float:
         """Get current number of available tokens.

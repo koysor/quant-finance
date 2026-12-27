@@ -6,7 +6,7 @@ with built-in caching, rate limiting, and error handling.
 
 Main Components:
     - EquityFetcher: Fetch stock and index data from Yahoo Finance
-    - OptionsFetcher: Fetch options chains and Greeks
+    - OptionsFetcher: Fetch options chains and expiry dates
     - FixedIncomeFetcher: Fetch treasury yields and bond data
     - DuckDBCache: Persistent local caching with DuckDB
     - CacheManager: High-level cache management utilities
@@ -60,33 +60,33 @@ import logging
 __version__ = "0.1.0"
 
 # Configuration
-from .config import DataIngestionConfig, get_default_config, set_default_config
-
-# Fetchers
-from .fetchers.equity import EquityFetcher
-from .fetchers.options import OptionsFetcher
-from .fetchers.fixed_income import FixedIncomeFetcher
+from .cache.cache_manager import CacheManager, create_cache_manager
 
 # Cache
 from .cache.duckdb_cache import DuckDBCache
-from .cache.cache_manager import CacheManager, create_cache_manager
+from .config import DataIngestionConfig, get_default_config, set_default_config
 
 # Exceptions
 from .exceptions import (
+    CacheError,
+    ConfigurationError,
     DataIngestionError,
     FetchError,
-    CacheError,
-    RateLimitError,
-    ValidationError,
     NoDataError,
+    RateLimitError,
     SymbolNotFoundError,
-    ConfigurationError,
+    ValidationError,
 )
+
+# Fetchers
+from .fetchers.equity import EquityFetcher
+from .fetchers.fixed_income import FixedIncomeFetcher
+from .fetchers.options import OptionsFetcher
+from .utils.rate_limiter import TokenBucketLimiter
+from .utils.retry import ExponentialBackoffRetry, retry_on_exception
 
 # Utilities
 from .utils.validators import DataValidator
-from .utils.rate_limiter import TokenBucketLimiter
-from .utils.retry import ExponentialBackoffRetry, retry_on_exception
 
 __all__ = [
     # Version
@@ -121,7 +121,7 @@ __all__ = [
 
 
 # Configure logging
-def _configure_logging(level: int = logging.INFO):
+def _configure_logging(level: int = logging.INFO) -> None:
     """Configure package logging.
 
     Args:

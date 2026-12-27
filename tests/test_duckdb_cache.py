@@ -253,3 +253,22 @@ class TestStatsAndPersistence:
         cache.close()
         cache.close()
         assert cache.con is None
+
+
+def test_invalidating_a_key_without_a_table_keeps_other_entries(tmp_path):
+    cache = DuckDBCache(config=DataIngestionConfig(cache_dir=str(tmp_path)))
+    data = pd.DataFrame({"Close": [1.0]})
+    cache.set("keep", data, "equity_cache", ttl_seconds=60)
+    cache.set("drop", data, "options_cache", ttl_seconds=60)
+
+    cache.invalidate(cache_key="drop")
+
+    assert cache.get("keep", "equity_cache") is not None
+    assert cache.get("drop", "options_cache") is None
+
+
+def test_invalidating_an_unknown_table_is_an_error(tmp_path):
+    cache = DuckDBCache(config=DataIngestionConfig(cache_dir=str(tmp_path)))
+
+    with pytest.raises(CacheError, match="Unknown cache table"):
+        cache.invalidate("key", "no_such_table")

@@ -6,15 +6,16 @@ app = marimo.App(width="full")
 
 @app.cell
 def _():
+    from datetime import datetime, timedelta
+
     import marimo as mo
     import matplotlib.pyplot as plt
-    from datetime import datetime, timedelta
 
     from quant_finance.data_ingestion import (
         EquityFetcher,
-        OptionsFetcher,
-        FixedIncomeFetcher,
         FetchError,
+        FixedIncomeFetcher,
+        OptionsFetcher,
     )
     from quant_finance.pricing.black_scholes import (
         black_scholes_delta,

@@ -5,43 +5,30 @@ Provides convenient wrappers and decorators for using data fetchers
 in Streamlit applications with proper caching and error handling.
 """
 
-import time
-from typing import Any, Callable, Optional, Tuple
-from functools import wraps
-import pandas as pd
 import logging
+import time
+from collections.abc import Callable
+from typing import Any
 
-try:
-    import streamlit as st
+import pandas as pd
+import streamlit as st
 
-    STREAMLIT_AVAILABLE = True
-except ImportError:
-    STREAMLIT_AVAILABLE = False
-
-    # Mock st.cache_data for type hints
-    class st:  # type: ignore[no-redef]
-        @staticmethod
-        def cache_data(*args, **kwargs):
-            def decorator(func):
-                return func
-
-            return decorator
-
-
-from .fetchers.equity import EquityFetcher
-from .fetchers.options import OptionsFetcher
-from .fetchers.fixed_income import FixedIncomeFetcher
 from .exceptions import (
+    DataIngestionError,
     NoDataError,
     RateLimitError,
-    DataIngestionError,
     ValidationError,
 )
+from .fetchers.equity import EquityFetcher
+from .fetchers.fixed_income import FixedIncomeFetcher
+from .fetchers.options import OptionsFetcher
 
 logger = logging.getLogger(__name__)
 
 
-def st_cache_data_ingestion(ttl: int = 3600, show_spinner: bool = True):
+def st_cache_data_ingestion[**P, R](
+    ttl: int = 3600, show_spinner: bool = True
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Decorator for caching data ingestion in Streamlit.
 
     Combines Streamlit's cache_data with our DuckDB cache for
@@ -60,23 +47,8 @@ def st_cache_data_ingestion(ttl: int = 3600, show_spinner: bool = True):
         ...     fetcher = EquityFetcher()
         ...     return fetcher.fetch_historical(symbol, start, end)
     """
-    if not STREAMLIT_AVAILABLE:
-        logger.warning("Streamlit not available, caching disabled")
-
-        def passthrough(func: Callable) -> Callable:
-            return func
-
-        return passthrough
-
-    def decorator(func: Callable) -> Callable:
-        @st.cache_data(ttl=ttl, show_spinner=show_spinner)
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            return func(*args, **kwargs)
-
-        return wrapper
-
-    return decorator
+    # cache_data keeps the signature of the function it wraps
+    return st.cache_data(ttl=ttl, show_spinner=show_spinner)
 
 
 @st_cache_data_ingestion(ttl=3600)
@@ -105,8 +77,8 @@ def get_stock_data(
 
 @st_cache_data_ingestion(ttl=1800)
 def get_options_chain(
-    symbol: str, expiration: Optional[str] = None
-) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    symbol: str, expiration: str | None = None
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Cached options chain fetcher for Streamlit apps.
 
     Args:
@@ -127,9 +99,9 @@ def get_options_chain(
 
 @st_cache_data_ingestion(ttl=21600)  # 6 hours
 def get_treasury_yields(
-    maturities: Optional[list] = None,
-    start_date: Optional[str] = None,
-    end_date: Optional[str] = None,
+    maturities: list[str] | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
 ) -> pd.DataFrame:
     """Cached treasury yields fetcher for Streamlit apps.
 
@@ -150,9 +122,12 @@ def get_treasury_yields(
     return fetcher.fetch_treasury_yields(maturities, start_date, end_date)
 
 
-def display_fetch_status(
-    fetcher_func: Callable, *args, error_prefix: str = "Error", **kwargs
-) -> Any:
+def display_fetch_status[R](
+    fetcher_func: Callable[..., R],
+    *args: Any,
+    error_prefix: str = "Error",
+    **kwargs: Any,
+) -> R | None:
     """Wrapper to display fetch status in Streamlit UI.
 
     Automatically handles errors and displays appropriate messages
@@ -178,14 +153,6 @@ def display_fetch_status(
         >>> if df is not None:
         ...     st.dataframe(df)
     """
-    if not STREAMLIT_AVAILABLE:
-        logger.warning("Streamlit not available, executing without UI")
-        try:
-            return fetcher_func(*args, **kwargs)
-        except Exception as e:
-            logger.error(f"Error: {e}")
-            return None
-
     with st.spinner("Fetching data..."):
         try:
             data = fetcher_func(*args, **kwargs)
@@ -230,7 +197,7 @@ def create_stock_data_widget(
     default_start: str = "2023-01-01",
     default_end: str = "2023-12-31",
     key_prefix: str = "",
-) -> Optional[pd.DataFrame]:
+) -> pd.DataFrame | None:
     """Create a complete Streamlit widget for fetching stock data.
 
     Includes input fields and automatic fetching with error handling.
@@ -250,10 +217,6 @@ def create_stock_data_widget(
         >>> if df is not None:
         ...     st.line_chart(df['Close'])
     """
-    if not STREAMLIT_AVAILABLE:
-        logger.error("Streamlit not available")
-        return None
-
     col1, col2, col3 = st.columns(3)
 
     with col1:
@@ -285,7 +248,7 @@ def create_stock_data_widget(
 
 def create_options_widget(
     default_symbol: str = "AAPL", key_prefix: str = ""
-) -> Optional[Tuple[pd.DataFrame, pd.DataFrame]]:
+) -> tuple[pd.DataFrame, pd.DataFrame] | None:
     """Create a complete Streamlit widget for fetching options data.
 
     Args:
@@ -302,10 +265,6 @@ def create_options_widget(
         ...     calls, puts = result
         ...     st.dataframe(calls)
     """
-    if not STREAMLIT_AVAILABLE:
-        logger.error("Streamlit not available")
-        return None
-
     symbol = st.text_input(
         "Stock Symbol", value=default_symbol, key=f"{key_prefix}_symbol"
     )
@@ -337,7 +296,7 @@ def create_options_widget(
     return None
 
 
-def format_market_data_summary(df: pd.DataFrame) -> dict:
+def format_market_data_summary(df: pd.DataFrame) -> dict[str, float]:
     """Format stock data for display in Streamlit metrics.
 
     Args:

@@ -5,7 +5,8 @@ Defines the contract that all cache implementations must follow.
 """
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, Optional
+from typing import Any
+
 import pandas as pd
 
 
@@ -17,7 +18,7 @@ class BaseCache(ABC):
     """
 
     @abstractmethod
-    def get(self, cache_key: str, table: str) -> Optional[pd.DataFrame]:
+    def get(self, cache_key: str, table: str) -> pd.DataFrame | None:
         """Retrieve cached data.
 
         Args:
@@ -71,7 +72,7 @@ class BaseCache(ABC):
 
     @abstractmethod
     def invalidate(
-        self, cache_key: Optional[str] = None, table: Optional[str] = None
+        self, cache_key: str | None = None, table: str | None = None
     ) -> None:
         """Invalidate (delete) cached data.
 
@@ -109,7 +110,7 @@ class BaseCache(ABC):
         pass
 
     @abstractmethod
-    def get_cache_stats(self) -> Dict[str, Any]:
+    def get_cache_stats(self) -> dict[str, Any]:
         """Get cache statistics.
 
         Returns:

@@ -1,8 +1,7 @@
-import streamlit as st
+import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
-import matplotlib.pyplot as plt
-from typing import Tuple, Union
+import streamlit as st
 
 from quant_finance.pricing.binomial import binomial_price
 from quant_finance.pricing.black_scholes import black_scholes_price
@@ -43,12 +42,14 @@ st.write(
 )
 
 
+# A node of the drawn tree: (name shown in the node, value shown below it)
+Node = tuple[str | int, str | int]
+
+
 def draw_one_step_binomial_tree(
-    root_node: Tuple[Union[str, int], Union[str, int, float]],
-    up_node: Tuple[Union[str, int], Union[str, int, float]],
-    down_node: Tuple[Union[str, int], Union[str, int, float]],
-    plot_title: str,
+    root_node: Node, up_node: Node, down_node: Node, plot_title: str
 ) -> None:
+    """Draw a root node branching to an up node and a down node."""
     root_node_label, root_node_value = root_node
     up_node_label, up_node_value = up_node
     down_node_label, down_node_value = down_node
@@ -92,7 +93,7 @@ def draw_one_step_binomial_tree(
 st.subheader("Worked Example on a European Call Option")
 
 st.write(
-    "If we imagine a simple scenario where the underlying stock price on a Call Option can can only have "
+    "If we imagine a simple scenario where the underlying stock price on a Call Option can only have "
     "one of two possible values after one time step, "
     "we can use the Binomial Model to calculate the value of the option. "
 )
@@ -163,8 +164,8 @@ with col2:
     )
 
 st.write(
-    f"If the stock price moves up to **{price_up}**, the value of the portfolio consisting of the **Option payoff** \
-         and the **Short Stock Position** is:"
+    f"If the stock price moves up to **{price_up}**, the value of the portfolio consisting "
+    "of the **Option payoff** and the **Short Stock Position** is:"
 )
 latex_code = rf"""{payoff_up} - \Delta * {price_up}"""
 st.latex(latex_code)

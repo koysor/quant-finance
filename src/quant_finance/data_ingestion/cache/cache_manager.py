@@ -6,8 +6,8 @@ monitoring, and maintenance.
 """
 
 import logging
-from typing import Optional, Dict, Any
 from datetime import datetime
+from typing import Any
 
 from ..config import DataIngestionConfig, get_default_config
 from .duckdb_cache import DuckDBCache
@@ -24,8 +24,8 @@ class CacheManager:
 
     def __init__(
         self,
-        cache: Optional[DuckDBCache] = None,
-        config: Optional[DataIngestionConfig] = None,
+        cache: DuckDBCache | None = None,
+        config: DataIngestionConfig | None = None,
     ):
         """Initialize cache manager.
 
@@ -52,7 +52,7 @@ class CacheManager:
         logger.info(f"Cache cleanup complete. Removed {count} entries.")
         return count
 
-    def get_summary(self) -> Dict[str, Any]:
+    def get_summary(self) -> dict[str, Any]:
         """Get detailed cache summary with statistics.
 
         Returns:
@@ -202,7 +202,7 @@ class CacheManager:
         return False
 
 
-def create_cache_manager(config: Optional[DataIngestionConfig] = None) -> CacheManager:
+def create_cache_manager(config: DataIngestionConfig | None = None) -> CacheManager:
     """Create a cache manager instance.
 
     Convenience function for creating cache managers.

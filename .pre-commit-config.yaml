@@ -21,3 +21,10 @@ repos:
         language: system
         types_or: [python, pyi, jupyter]
         require_serial: true
+      # Whole library, because a change in one file can break the types in another
+      - id: mypy
+        name: mypy
+        entry: uv run python -m mypy src/quant_finance
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false

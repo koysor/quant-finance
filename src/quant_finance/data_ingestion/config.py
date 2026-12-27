@@ -8,7 +8,6 @@ retry behaviour, and data validation.
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
 
 
 @dataclass
@@ -76,7 +75,7 @@ class DataIngestionConfig:
         Path(self.cache_dir).mkdir(parents=True, exist_ok=True)
 
     @classmethod
-    def from_env(cls) -> "DataIngestionConfig":
+    def from_env(cls) -> DataIngestionConfig:
         """Create configuration from environment variables.
 
         Environment variables:
@@ -139,7 +138,7 @@ class DataIngestionConfig:
 
 
 # Global default configuration instance
-_default_config: Optional[DataIngestionConfig] = None
+_default_config: DataIngestionConfig | None = None
 
 
 def get_default_config() -> DataIngestionConfig:

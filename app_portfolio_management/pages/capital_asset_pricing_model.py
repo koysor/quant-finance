@@ -1,6 +1,6 @@
-import streamlit as st
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+import streamlit as st
 
 from quant_finance.portfolio.capm import capm_expected_return, jensens_alpha
 
@@ -208,6 +208,9 @@ ax.plot(
     label="Security Market Line (SML)",
 )
 
+# The two benchmarks lie on the line by definition, so are drawn differently
+BENCHMARKS = ("Market Portfolio", "Risk-Free Asset")
+
 # Plot assets
 for name, asset in assets.items():
     beta = asset["beta"]
@@ -216,8 +219,9 @@ for name, asset in assets.items():
     alpha = jensens_alpha(actual, beta, risk_free_rate, market_return)
 
     # Plot actual position
-    marker = "o" if name in ["Market Portfolio", "Risk-Free Asset"] else "s"
-    size = 150 if name in ["Market Portfolio", "Risk-Free Asset"] else 120
+    is_benchmark = name in BENCHMARKS
+    marker = "o" if is_benchmark else "s"
+    size = 150 if is_benchmark else 120
     ax.scatter(
         [beta],
         [actual],
@@ -229,7 +233,7 @@ for name, asset in assets.items():
     )
 
     # Draw vertical line to SML if there's alpha
-    if abs(alpha) > 0.1 and name not in ["Market Portfolio", "Risk-Free Asset"]:
+    if abs(alpha) > 0.1 and not is_benchmark:
         ax.plot(
             [beta, beta],
             [actual, expected],
@@ -255,10 +259,11 @@ ax.axvline(x=1, color="gray", linestyle=":", alpha=0.5)
 ax.legend(loc="upper left", fontsize=9)
 ax.grid(True, alpha=0.3)
 
-# Set axis limits
+# Set axis limits, wide enough to show every asset as well as the line
 ax.set_xlim(-0.6, 2.6)
-y_min = min(risk_free_rate - 2, min(expected_returns) - 2)
-y_max = max(expected_returns) + 3
+actual_returns = [asset["actual"] for asset in assets.values()]
+y_min = min(risk_free_rate - 2, *expected_returns, *actual_returns) - 2
+y_max = max(*expected_returns, *actual_returns) + 3
 ax.set_ylim(y_min, y_max)
 
 plt.tight_layout()

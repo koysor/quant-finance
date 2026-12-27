@@ -48,23 +48,27 @@ packages = ["src/quant_finance"]
 
 [tool.ruff.lint]
 # Pin the rule set: Ruff 0.17 widened the defaults, which broke CI (unpinned ruff).
-select = ["E4", "E7", "E9", "F", "W605"]
+select = [
+    "E4",
+    "E7",
+    "E9",
+    "F",    # errors: syntax, unused and undefined names
+    "W605", # invalid escape sequences, common in LaTeX strings
+    "I",    # sorted imports
+    "UP",   # modern syntax: list[int] and X | None, not List and Optional
+    "B",    # likely bugs
+    "SIM",  # needlessly complicated code
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A bare last expression is how a marimo cell shows its output
+"notebooks/**" = ["B018", "B023", "B905"]
+"tests/**" = ["B905"]
 
 [tool.mypy]
+# Every function in the library is fully typed; CI runs mypy on src/quant_finance
+strict = true
 ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = [
-    "quant_finance.options.*",
-    "quant_finance.portfolio.*",
-    "quant_finance.pricing.*",
-    "quant_finance.rates.*",
-    "quant_finance.stochastic.*",
-]
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-disallow_any_generics = true
-warn_return_any = true
 
 [tool.coverage.run]
 source = ["quant_finance"]

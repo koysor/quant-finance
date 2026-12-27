@@ -5,16 +5,17 @@ Provides methods for fetching treasury yields and yield curves, adding the
 package's caching, rate limiting and retries to ``quant_finance.rates.treasury``.
 """
 
-from typing import List, Optional
-import pandas as pd
 import logging
 from datetime import datetime, timedelta
+from typing import Any
 
+import pandas as pd
+
+from ...rates import treasury
 from ..base.fetcher import BaseFetcher, window_is_closed
 from ..config import DataIngestionConfig
-from ..utils.validators import DataValidator
 from ..exceptions import NoDataError, ValidationError
-from ...rates import treasury
+from ..utils.validators import DataValidator
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +40,7 @@ class FixedIncomeFetcher(BaseFetcher):
     # FRED series for each tenor (1M, 3M, 6M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y, 20Y, 30Y)
     TREASURY_SERIES = treasury.TREASURY_SERIES
 
-    def __init__(self, config: Optional[DataIngestionConfig] = None):
+    def __init__(self, config: DataIngestionConfig | None = None):
         """Initialise fixed income fetcher.
 
         Args:
@@ -49,9 +50,9 @@ class FixedIncomeFetcher(BaseFetcher):
 
     def _fetch_impl(
         self,
-        maturities: List[str],
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
+        maturities: list[str],
+        start_date: str | None = None,
+        end_date: str | None = None,
     ) -> pd.DataFrame:
         """Fetch treasury par yields from FRED.
 
@@ -99,10 +100,10 @@ class FixedIncomeFetcher(BaseFetcher):
 
     def _build_cache_key(
         self,
-        maturities: List[str],
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
-        **kwargs,
+        maturities: list[str],
+        start_date: str | None = None,
+        end_date: str | None = None,
+        **kwargs: Any,
     ) -> str:
         """Build cache key for fixed income data.
 
@@ -122,7 +123,7 @@ class FixedIncomeFetcher(BaseFetcher):
         end_str = end_date or "default"
         return f"fixedincome:fred:{maturities_str}:{start_str}:{end_str}"
 
-    def _ttl_seconds(self, end_date: Optional[str] = None, **kwargs) -> int:
+    def _ttl_seconds(self, end_date: str | None = None, **kwargs: Any) -> int:
         """Cache yields over a date range that has ended for longer.
 
         Yields are not adjusted after the fact, so once a range has ended its
@@ -134,11 +135,11 @@ class FixedIncomeFetcher(BaseFetcher):
 
     def _get_cache_metadata(
         self,
-        maturities: List[str],
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
-        **kwargs,
-    ) -> dict:
+        maturities: list[str],
+        start_date: str | None = None,
+        end_date: str | None = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
         """Get metadata for caching.
 
         Args:
@@ -158,9 +159,9 @@ class FixedIncomeFetcher(BaseFetcher):
 
     def fetch_treasury_yields(
         self,
-        maturities: Optional[List[str]] = None,
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
+        maturities: list[str] | None = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
         use_cache: bool = True,
     ) -> pd.DataFrame:
         """Fetch treasury par yield data.
@@ -197,9 +198,12 @@ class FixedIncomeFetcher(BaseFetcher):
         _check_maturities(maturities)
 
         # Validate date range if provided
-        if start_date and end_date:
-            if not DataValidator.validate_date_range(start_date, end_date):
-                raise ValidationError(f"Invalid date range: {start_date} to {end_date}")
+        if (
+            start_date
+            and end_date
+            and not DataValidator.validate_date_range(start_date, end_date)
+        ):
+            raise ValidationError(f"Invalid date range: {start_date} to {end_date}")
 
         # Fetch using cache-or-fetch pattern
         return self.get_cached_or_fetch(
@@ -210,7 +214,7 @@ class FixedIncomeFetcher(BaseFetcher):
         )
 
     def fetch_yield_curve(
-        self, date: Optional[str] = None, use_cache: bool = True
+        self, date: str | None = None, use_cache: bool = True
     ) -> pd.DataFrame:
         """Fetch the yield curve for a specific date.
 
@@ -261,7 +265,7 @@ class FixedIncomeFetcher(BaseFetcher):
             }
         )
 
-    def get_available_maturities(self) -> List[str]:
+    def get_available_maturities(self) -> list[str]:
         """Get list of available treasury maturities, shortest first.
 
         Returns:
@@ -279,7 +283,7 @@ class FixedIncomeFetcher(BaseFetcher):
         return f"FixedIncomeFetcher(cache_table={self.cache_table})"
 
 
-def _check_maturities(maturities: List[str]) -> None:
+def _check_maturities(maturities: list[str]) -> None:
     """Raise ValidationError if any maturity has no data source."""
     try:
         treasury.check_maturities(maturities)

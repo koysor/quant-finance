@@ -354,7 +354,9 @@ def cash_flows(
         ValueError: If settlement is on or after maturity, or before issue
     """
     schedule = _schedule(bond, settlement, holidays)
-    return [(d, float(a)) for d, a in zip(schedule.dates, schedule.amounts)]
+    return [
+        (d, float(a)) for d, a in zip(schedule.dates, schedule.amounts, strict=True)
+    ]
 
 
 def cash_flow_times(

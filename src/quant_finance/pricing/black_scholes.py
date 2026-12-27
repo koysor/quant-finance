@@ -331,9 +331,10 @@ def implied_volatility(
     for index in np.ndindex(target.shape):
         args = (spot[index], strike[index], expiry[index], rate[index])
 
+        # Only used within this iteration, so reading `args` and `index` is safe
         def error(vol: float) -> float:
-            model = black_scholes_price(*args, vol, dividend[index], option_type)
-            return float(model) - float(target[index])
+            model = black_scholes_price(*args, vol, dividend[index], option_type)  # noqa: B023
+            return float(model) - float(target[index])  # noqa: B023
 
         if expiry[index] <= 0 or not np.isfinite(target[index]):
             continue

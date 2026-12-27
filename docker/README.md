@@ -20,6 +20,7 @@ This directory contains Docker configurations for deploying the Quantitative Fin
 | Fixed Income | https://koysor.duckdns.org/fixed-income/ |
 | Portfolio Management | https://koysor.duckdns.org/portfolio/ |
 | Maths Python | https://koysor.duckdns.org/maths/ |
+| Flash Cards | https://koysor.duckdns.org/flashcards/ |
 
 All traffic is served over HTTPS via a [Caddy](https://caddyserver.com/) reverse proxy with automatic Let's Encrypt certificates.
 
@@ -38,7 +39,8 @@ Internet (HTTPS :443)
         ├──► options:8501            /options/
         ├──► fixed-income:8501       /fixed-income/
         ├──► portfolio-management:8501  /portfolio/
-        └──► maths-python:8501       /maths/
+        ├──► host:8505               /maths/
+        └──► static files            /flashcards/
 ```
 
 ### How It Works
@@ -157,12 +159,11 @@ git pull
 cd docker
 docker volume create caddy_data 2>/dev/null || true
 docker-compose -f docker-compose.prod.yml down
-docker pull ghcr.io/koysor/quant-finance/base:latest
 docker pull ghcr.io/koysor/quant-finance/quant-finance:latest
 docker pull ghcr.io/koysor/quant-finance/options:latest
 docker pull ghcr.io/koysor/quant-finance/fixed-income:latest
 docker pull ghcr.io/koysor/quant-finance/portfolio-management:latest
-docker pull ghcr.io/koysor/maths-python/maths-python:latest
+docker pull ghcr.io/koysor/maths-python:latest
 docker pull caddy:2-alpine
 docker-compose -f docker-compose.prod.yml up -d
 ```
@@ -233,7 +234,7 @@ The workflow at `.github/workflows/deploy-ec2.yml`:
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                         GitHub Actions Pipeline                          │
 ├─────────────────────────────────────────────────────────────────────────┤
-│  1. Code Quality      Ruff formatting + Ruff linting                     │
+│  1. Checks            Ruff linting and formatting, and pytest            │
 │         ↓                                                                │
 │  2. Build Base        Build shared base image (Python deps + src/)       │
 │     (GitHub Runner)   Push to ghcr.io/koysor/quant-finance/base         │
@@ -248,7 +249,7 @@ The workflow at `.github/workflows/deploy-ec2.yml`:
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-1. **Code quality checks** - Ruff formatting and linting run on GitHub runners
+1. **Checks** - Ruff linting and formatting, and the pytest suite, run on GitHub runners; a failure stops the build and deploy (mypy and the docs build run in `code-quality.yml`)
 2. **Build base image** - Shared base image with Python deps and `src/` modules, pushed to GHCR
 3. **Build and push** - Four thin app Docker images built in parallel on GitHub runners, pushed to GHCR
 4. **Deploy to EC2** - SSH into EC2, pull base image first (app images share its layers), then app images + Caddy
@@ -306,36 +307,34 @@ All Dockerfiles include health checks using the app's base URL path:
 
 ## Troubleshooting
 
+On the host, run these from `~/quant-finance/docker`. Compose names the containers (for example `quant-finance-options-1`), so address each app by its service name.
+
 ### Check container status
 ```bash
-sudo docker ps -a
+docker-compose -f docker-compose.prod.yml ps
 ```
 
 ### View logs
 ```bash
-sudo docker logs quant-finance
-sudo docker logs -f options  # follow logs
+docker-compose -f docker-compose.prod.yml logs quant-finance
+docker-compose -f docker-compose.prod.yml logs -f options  # follow logs
 ```
 
 ### Restart a container
 ```bash
-sudo docker restart quant-finance
+docker-compose -f docker-compose.prod.yml restart quant-finance
 ```
 
 ### Health check failing
 ```bash
-# Check individual app health via docker exec
-cd ~/quant-finance/docker
-docker-compose -f docker-compose.prod.yml exec -T quant-finance curl -f http://localhost:8501/_stcore/health
-docker-compose -f docker-compose.prod.yml exec -T options curl -f http://localhost:8501/_stcore/health
-docker-compose -f docker-compose.prod.yml exec -T fixed-income curl -f http://localhost:8501/_stcore/health
-docker-compose -f docker-compose.prod.yml exec -T portfolio-management curl -f http://localhost:8501/_stcore/health
+for app in quant-finance options fixed-income portfolio-management; do
+  docker-compose -f docker-compose.prod.yml exec -T "$app" curl -f http://localhost:8501/_stcore/health
+done
 ```
 
 ### Check Caddy status
 ```bash
-docker logs quant-finance-caddy-1           # view Caddy logs
-docker logs -f quant-finance-caddy-1        # follow Caddy logs
+docker-compose -f docker-compose.prod.yml logs caddy
 curl -sf -o /dev/null http://localhost:80 && echo "Caddy OK"
 ```
 
