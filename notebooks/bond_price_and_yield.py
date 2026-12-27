@@ -10,81 +10,6 @@ with app.setup:
     from scipy.optimize import brentq
 
 
-@app.function
-def cash_flows(
-    coupon: float, periods: int, stub: float = 1.0
-) -> tuple[np.ndarray, np.ndarray]:
-    """Times and amounts of a semi-annual bond's payments, per 100 nominal.
-
-    Parameters
-    ----------
-    coupon : float
-        Annual coupon rate as a decimal.
-    periods : int
-        Number of coupons still to be paid.
-    stub : float
-        Time to the next coupon as a fraction of a six-month period.
-
-    Returns
-    -------
-    tuple of numpy.ndarray
-        Times in six-month periods, and amounts.
-    """
-    times = stub + np.arange(periods)
-    amounts = np.full(periods, 100 * coupon / 2)
-    amounts[-1] += 100
-    return times, amounts
-
-
-@app.function
-def dirty_price(
-    coupon: float, yield_: float, periods: int, stub: float = 1.0, simple: bool = False
-) -> float:
-    """Present value of the payments at a yield compounded twice a year.
-
-    With ``simple`` the part period before the next coupon is discounted with
-    simple interest, as at US Treasury auctions; otherwise compound interest
-    is used throughout, as in the gilt market.
-    """
-    times, amounts = cash_flows(coupon, periods, stub)
-    v = 1 / (1 + yield_ / 2)
-    if simple:
-        return np.sum(amounts * v ** (times - stub)) / (1 + stub * yield_ / 2)
-    return np.sum(amounts * v**times)
-
-
-@app.function
-def accrued_interest(coupon: float, stub: float) -> float:
-    """Share of the next coupon earned by the seller."""
-    return (1 - stub) * 100 * coupon / 2
-
-
-@app.function
-def yield_from_price(
-    coupon: float, clean: float, periods: int, stub: float = 1.0
-) -> float:
-    """The yield at which the bond has the given clean price."""
-    target = clean + accrued_interest(coupon, stub)
-    return brentq(lambda y: dirty_price(coupon, y, periods, stub) - target, -0.5, 2.0)
-
-
-@app.function
-def risk(
-    coupon: float, yield_: float, periods: int, stub: float = 1.0
-) -> tuple[float, float, float, float]:
-    """Macaulay duration, modified duration, DV01 and convexity."""
-    times, amounts = cash_flows(coupon, periods, stub)
-    present = amounts * (1 + yield_ / 2) ** -times
-    price = present.sum()
-    macaulay = np.sum(times / 2 * present) / price
-    modified = macaulay / (1 + yield_ / 2)
-    dv01 = modified * price * 0.0001
-    convexity = (
-        np.sum(times * (times + 1) * present) / (4 * price) / (1 + yield_ / 2) ** 2
-    )
-    return macaulay, modified, dv01, convexity
-
-
 @app.cell
 def _():
     mo.md(r"""
@@ -97,7 +22,6 @@ def _():
 
     Move the sliders: every table and chart below updates.
     """)
-    return
 
 
 @app.cell
@@ -131,11 +55,40 @@ def _():
     Each coupon is half the annual rate, and the last payment also returns the
     £100 face value.
     """)
-    return
 
 
 @app.cell
-def _(coupon, periods, y):
+def _():
+    def cash_flows(
+        coupon: float, periods: int, stub: float = 1.0
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Times and amounts of a semi-annual bond's payments, per 100 nominal.
+
+        Parameters
+        ----------
+        coupon : float
+            Annual coupon rate as a decimal.
+        periods : int
+            Number of coupons still to be paid.
+        stub : float
+            Time to the next coupon as a fraction of a six-month period.
+
+        Returns
+        -------
+        tuple of numpy.ndarray
+            Times in six-month periods, and amounts.
+        """
+        times = stub + np.arange(periods)
+        amounts = np.full(periods, 100 * coupon / 2)
+        amounts[-1] += 100
+        return times, amounts
+
+    mo.show_code()
+    return (cash_flows,)
+
+
+@app.cell
+def _(cash_flows, coupon, periods, y):
     _times, _amounts = cash_flows(coupon, periods)
     _present = _amounts * (1 + y / 2) ** -_times
     _fig, _ax = plt.subplots(figsize=(10, 4))
@@ -147,27 +100,69 @@ def _(coupon, periods, y):
     _ax.legend()
     _fig.tight_layout()
     _fig
-    return
 
 
 @app.cell
 def _():
-    mo.md(r"""
-    ## 2. Discounting
+    mo.vstack(
+        [
+            mo.md(r"""
+            ## 2. Discounting
+            """),
+            mo.md(r"""
+            **Notation**
 
-    Money later is worth less than money now. With a yield $y$ compounded twice a
-    year, a payment $i$ periods away is multiplied by $v^i$, where
-    $v = 1/(1 + y/2)$. The price is the sum:
+            | Symbol | Meaning |
+            |:---|:---|
+            | $P$ | The bond's price: what its payments are worth today, per £100 |
+            | $y$ | Yield, as a decimal (0.05 is 5% a year) |
+            | $c$ | Coupon rate, as a decimal |
+            | $n$ | Number of coupons left |
+            | $i$ | Which payment: 1 for the first, 2 for the second, and so on |
+            | $v$ | Discount factor for one six-month period: the value today of £1 paid then |
+            | $\sum_{i=1}^{n}$ | "Sum" (capital sigma): add the term for every $i$ from 1 to $n$ |
+            """).callout(kind="info"),
+            mo.md(r"""
+            Money later is worth less than money now. With a yield $y$ compounded twice a
+            year, a payment $i$ periods away is multiplied by $v^i$, where
+            $v = 1/(1 + y/2)$. The price is the sum:
 
-    $$P = \sum_{i=1}^{n} \frac{c}{2}\,100\,v^{i} + 100\,v^{n}$$
+            $$P = \sum_{i=1}^{n} \frac{c}{2}\,100\,v^{i} + 100\,v^{n}$$
 
-    where $c$ is the coupon rate and $n$ the number of coupons left.
-    """)
-    return
+            This is the price on a coupon date. The function below is called
+            `dirty_price` and also handles other dates: section 4 explains both.
+            """),
+        ]
+    )
 
 
 @app.cell
-def _(coupon, periods, y):
+def _(cash_flows):
+    def dirty_price(
+        coupon: float,
+        yield_: float,
+        periods: int,
+        stub: float = 1.0,
+        simple: bool = False,
+    ) -> float:
+        """Present value of the payments at a yield compounded twice a year.
+
+        With ``simple`` the part period before the next coupon is discounted with
+        simple interest, as at US Treasury auctions; otherwise compound interest
+        is used throughout, as in the gilt market.
+        """
+        times, amounts = cash_flows(coupon, periods, stub)
+        v = 1 / (1 + yield_ / 2)
+        if simple:
+            return np.sum(amounts * v ** (times - stub)) / (1 + stub * yield_ / 2)
+        return np.sum(amounts * v**times)
+
+    mo.show_code()
+    return (dirty_price,)
+
+
+@app.cell
+def _(cash_flows, coupon, periods, y):
     _times, _amounts = cash_flows(coupon, periods)
     _factors = (1 + y / 2) ** -_times
     _rows = [
@@ -185,7 +180,6 @@ def _(coupon, periods, y):
             mo.md(f"**Price: £{np.sum(_amounts * _factors):.4f}**"),
         ]
     )
-    return
 
 
 @app.cell
@@ -196,11 +190,10 @@ def _():
     The payments are fixed, so price and yield say the same thing in two ways.
     A yield above the coupon rate means a price below £100.
     """)
-    return
 
 
 @app.cell
-def _(coupon, periods, y):
+def _(coupon, dirty_price, periods, y):
     _grid = np.linspace(0.0, 0.10, 101)
     _prices = [dirty_price(coupon, value, periods) for value in _grid]
     _fig, _ax = plt.subplots(figsize=(10, 4))
@@ -212,15 +205,24 @@ def _(coupon, periods, y):
     _ax.grid(True, alpha=0.3)
     _fig.tight_layout()
     _fig
-    return
 
 
 @app.cell
 def _():
     mo.md(r"""
-    Going the other way has no formula: try yields until the price matches.
+    Going the other way, from a price to its yield, has no formula: try yields
+    until the price matches. Type a price paid on a coupon date.
     """)
-    return
+
+
+@app.cell
+def _(dirty_price):
+    def yield_from_price(coupon: float, price: float, periods: int) -> float:
+        """The yield at which the bond has the given price on a coupon date."""
+        return brentq(lambda y: dirty_price(coupon, y, periods) - price, -0.5, 2.0)
+
+    mo.show_code()
+    return (yield_from_price,)
 
 
 @app.cell
@@ -233,7 +235,7 @@ def _():
 
 
 @app.cell
-def _(coupon, periods, price_input):
+def _(coupon, periods, price_input, yield_from_price):
     # The value is None while the box is empty
     if price_input.value is None:
         _text = "enter a price"
@@ -243,24 +245,49 @@ def _(coupon, periods, price_input):
         except ValueError:
             _text = "outside the range searched"
     mo.md(f"**Implied yield: {_text}**")
-    return
 
 
 @app.cell
 def _():
-    mo.md(r"""
-    ## 4. Buying between coupon dates
+    mo.vstack(
+        [
+            mo.md(r"""
+            ## 4. Buying between coupon dates
 
-    The buyer receives the whole of the next coupon, but the seller held the bond
-    for part of the period. The buyer pays the seller that share, called
-    **accrued interest**:
+            The buyer receives the whole of the next coupon, but the seller held the bond
+            for part of the period. The buyer pays the seller that share, called
+            **accrued interest**.
+            """),
+            mo.md(r"""
+            **Notation**
 
-    $$\text{dirty price} = \text{clean price} + \text{accrued interest}$$
+            | Symbol | Meaning |
+            |:---|:---|
+            | $w$ | Time to the next coupon, as a fraction of a six-month period |
+            """).callout(kind="info"),
+            mo.md(r"""
+            The price the buyer pays is the **dirty** price. The price quoted on
+            screens is the **clean** price, which leaves out the accrued interest:
 
-    The **clean** price is quoted; the **dirty** price is paid. Let $w$ be the
-    time to the next coupon as a fraction of a period.
-    """)
-    return
+            $$\text{dirty price} = \text{clean price} + \text{accrued interest}$$
+
+            The seller has held the bond for $1 - w$ of the period, so is owed that
+            share of the coupon. (In the last seven business days before a coupon, a
+            real gilt trades **ex-dividend**: the seller keeps the coupon and accrued
+            interest is negative. This notebook leaves that out.)
+            """),
+        ]
+    )
+
+
+@app.cell
+def _():
+    def accrued_interest(coupon: float, stub: float) -> float:
+        """Share of the next coupon earned by the seller."""
+        return (1 - stub) * 100 * coupon / 2
+
+    mo.show_code()
+    return (accrued_interest,)
 
 
 @app.cell
@@ -277,7 +304,7 @@ def _():
 
 
 @app.cell
-def _(coupon, periods, stub_slider, y):
+def _(accrued_interest, coupon, dirty_price, periods, stub_slider, y):
     _dirty = dirty_price(coupon, y, periods, stub_slider.value)
     _accrued = accrued_interest(coupon, stub_slider.value)
     mo.hstack(
@@ -287,7 +314,6 @@ def _(coupon, periods, stub_slider, y):
             mo.stat(f"£{_dirty - _accrued:.4f}", label="Clean price"),
         ]
     )
-    return
 
 
 @app.cell
@@ -299,11 +325,10 @@ def _():
     Treasury auctions use simple interest, $1/(1 + wy/2)$. The same yield then
     gives two slightly different prices.
     """)
-    return
 
 
 @app.cell
-def _(coupon, periods, stub_slider, y):
+def _(coupon, dirty_price, periods, stub_slider, y):
     _compound = dirty_price(coupon, y, periods, stub_slider.value)
     _simple = dirty_price(coupon, y, periods, stub_slider.value, simple=True)
     mo.hstack(
@@ -316,26 +341,61 @@ def _(coupon, periods, stub_slider, y):
             ),
         ]
     )
-    return
 
 
 @app.cell
 def _():
-    mo.md(r"""
-    ## 6. Risk
+    mo.vstack(
+        [
+            mo.md(r"""
+            ## 6. Risk
+            """),
+            mo.md(r"""
+            **Notation**
 
-    - **Macaulay duration** $D_{\text{mac}}$: the average time to the payments,
-      weighted by their values today.
-    - **Modified duration** $D_{\text{mod}} = D_{\text{mac}} / (1 + y/2)$: the
-      fraction of the price lost per unit rise in yield.
-    - **DV01**: the money lost for a one basis point (0.01 percentage point) rise.
-    - **Convexity** $\mathcal{C}$: how much the price-yield line curves.
+            | Symbol | Meaning |
+            |:---|:---|
+            | $D_{\text{mac}}$, $D_{\text{mod}}$ | Macaulay and modified duration |
+            | DV01 | Money lost for a one basis point rise in yield |
+            | $\mathcal{C}$ | Convexity |
+            | $\Delta P$, $\Delta y$ | A change in price and in yield ($\Delta$, capital delta, means "change in") |
+            | $\approx$ | Is approximately equal to |
+            """).callout(kind="info"),
+            mo.md(r"""
+            - **Macaulay duration** $D_{\text{mac}}$: the average time to the payments,
+              weighted by their values today.
+            - **Modified duration** $D_{\text{mod}} = D_{\text{mac}} / (1 + y/2)$: the
+              fraction of the price lost per unit rise in yield.
+            - **DV01**: the money lost for a one basis point (0.01 percentage point) rise.
+            - **Convexity** $\mathcal{C}$: how much the price-yield line curves.
 
-    Together they estimate a price change:
+            Together they estimate a price change:
 
-    $$\frac{\Delta P}{P} \approx -D_{\text{mod}}\,\Delta y + \tfrac{1}{2}\,\mathcal{C}\,(\Delta y)^2$$
-    """)
-    return
+            $$\frac{\Delta P}{P} \approx -D_{\text{mod}}\,\Delta y + \tfrac{1}{2}\,\mathcal{C}\,(\Delta y)^2$$
+            """),
+        ]
+    )
+
+
+@app.cell
+def _(cash_flows):
+    def risk(
+        coupon: float, yield_: float, periods: int, stub: float = 1.0
+    ) -> tuple[float, float, float, float]:
+        """Macaulay duration, modified duration, DV01 and convexity."""
+        times, amounts = cash_flows(coupon, periods, stub)
+        present = amounts * (1 + yield_ / 2) ** -times
+        price = present.sum()
+        macaulay = np.sum(times / 2 * present) / price
+        modified = macaulay / (1 + yield_ / 2)
+        dv01 = modified * price * 0.0001
+        convexity = (
+            np.sum(times * (times + 1) * present) / (4 * price) / (1 + yield_ / 2) ** 2
+        )
+        return macaulay, modified, dv01, convexity
+
+    mo.show_code()
+    return (risk,)
 
 
 @app.cell
@@ -348,7 +408,7 @@ def _():
 
 
 @app.cell
-def _(coupon, periods, shift_slider, y):
+def _(coupon, dirty_price, periods, risk, shift_slider, y):
     _macaulay, _modified, _dv01, _convexity = risk(coupon, y, periods)
     _move = shift_slider.value / 10_000
     _price = dirty_price(coupon, y, periods)
@@ -376,22 +436,52 @@ def _(coupon, periods, shift_slider, y):
             ),
         ]
     )
-    return
 
 
 @app.cell
 def _():
     mo.md(r"""
-    ## 7. What yield cannot tell you
+    ## Predict, then reveal
+
+    Suppose the yield moves by one percentage point. Which changes the price by
+    more: a **fall** in yield or a **rise**? Decide before opening the answer.
+    """)
+
+
+@app.cell
+def _(coupon, dirty_price, periods, y):
+    _now = dirty_price(coupon, y, periods)
+    _fall = dirty_price(coupon, y - 0.01, periods) - _now
+    _rise = dirty_price(coupon, y + 0.01, periods) - _now
+    mo.accordion(
+        {
+            "Show the answer": mo.md(
+                rf"""
+                The **fall**. From a yield of {y:.2%}, a fall of one point raises the price
+                by £{_fall:.4f}, but a rise of one point lowers it by only £{-_rise:.4f}.
+
+                The price-yield line curves: this is **convexity**. It helps the holder of
+                the bond, who gains more when yields fall than is lost when they rise by the
+                same amount.
+                """
+            )
+        }
+    )
+
+
+@app.cell
+def _():
+    mo.md(r"""
+    ## What yield cannot tell you
 
     Every payment above was discounted at **one** rate. In the market, money for
     six months and money for ten years cost different amounts. A yield converts a
     price into a comparable return and measures risk, but it cannot say whether
     the bond is cheap, because it comes from the bond's own price. That needs a
     **zero curve**, with a rate for each date, built from other bonds, and, for a
-    company's bond, a **spread** on top for credit risk.
+    company's bond, a **spread** on top for credit risk. The notebook
+    **Zero curves and credit spreads** takes this up.
     """).callout(kind="info")
-    return
 
 
 if __name__ == "__main__":
