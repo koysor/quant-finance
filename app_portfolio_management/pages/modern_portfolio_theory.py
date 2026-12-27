@@ -1,6 +1,6 @@
-import streamlit as st
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+import streamlit as st
 
 from quant_finance.portfolio.mpt import (
     two_asset_frontier,
@@ -77,6 +77,18 @@ st.write(
     "asset characteristics and correlations."
 )
 
+
+def describe_correlation(rho: float) -> str:
+    """The plain-English name for a correlation coefficient."""
+    if rho == 1.0:
+        return "Perfect positive correlation"
+    if rho == -1.0:
+        return "Perfect negative correlation"
+    if rho == 0.0:
+        return "No correlation"
+    return "Positive correlation" if rho > 0 else "Negative correlation"
+
+
 col1, col2, col3 = st.columns(3)
 
 with col1:
@@ -128,22 +140,7 @@ with col3:
         key="rho",
     )
     st.write("")
-    st.write(
-        f"ρ = {rho:.2f}: "
-        + (
-            "Perfect positive correlation"
-            if rho == 1.0
-            else (
-                "Perfect negative correlation"
-                if rho == -1.0
-                else (
-                    "No correlation"
-                    if rho == 0.0
-                    else ("Positive correlation" if rho > 0 else "Negative correlation")
-                )
-            )
-        )
-    )
+    st.write(f"ρ = {rho:.2f}: {describe_correlation(rho)}")
 
 # Convert percentages to decimals
 r1_dec = r1 / 100

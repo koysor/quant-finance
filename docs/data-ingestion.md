@@ -2,7 +2,7 @@
 
 `quant_finance.data_ingestion` fetches market data with caching in DuckDB, rate limiting and retries with exponential backoff. Its usage guide is `src/quant_finance/data_ingestion/README.md`. This page is the API reference for the classes the package exports.
 
-The Streamlit apps reach data through `quant_finance.data_ingestion.streamlit_helpers`, which wraps the fetchers in Streamlit's cache.
+For your own Streamlit app, `quant_finance.data_ingestion.streamlit_helpers` wraps the fetchers in Streamlit's cache. The apps in this repository that show live data use `quant_finance.rates` instead.
 
 ## Fetchers
 

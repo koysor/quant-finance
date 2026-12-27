@@ -1,6 +1,6 @@
-import streamlit as st
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+import streamlit as st
 
 from quant_finance.stochastic.paths import random_walk_paths
 

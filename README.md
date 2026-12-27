@@ -26,7 +26,7 @@ Gilt and Treasury zero curves from Bank of England and FRED data, and a bond's G
 | `src/quant_finance/` | Installable library: `pricing`, `options`, `portfolio`, `stochastic` and [`data_ingestion`](src/quant_finance/data_ingestion/README.md) |
 | `app_*/` | Streamlit apps for quantitative finance, options, fixed income and portfolio management |
 | `notebooks/` | Marimo notebooks exported to WebAssembly for GitHub Pages; `notebooks/local/` holds those that need live data |
-| `tests/` | pytest suite covering the pricing, options, portfolio and stochastic modules, the DuckDB cache and the published notebooks |
+| `tests/` | pytest suite covering the library, the Streamlit pages and the published notebooks |
 | `docker/` | Container images and the production deployment configuration |
 
 ## Getting Started
@@ -39,6 +39,27 @@ uv run mypy src/quant_finance          # Check types
 ```
 
 On Windows, see [LAUNCH_README.md](LAUNCH_README.md) for running the launch scripts from PowerShell.
+
+## New Here?
+
+Read one feature from the calculation outwards. Black-Scholes is a good first one:
+
+1. [`src/quant_finance/pricing/black_scholes.py`](src/quant_finance/pricing/black_scholes.py): the calculation, with the formulae in the docstrings.
+2. [`tests/test_black_scholes.py`](tests/test_black_scholes.py): how it is used and what it must return.
+3. [`app_quant_finance/pages/greeks_delta.py`](app_quant_finance/pages/greeks_delta.py): a short Streamlit page that imports it and draws it.
+4. [`docs/pricing/black-scholes.md`](docs/pricing/black-scholes.md) and [`docs/conventions.md`](docs/conventions.md): the model, and the units used throughout.
+
+The house rules are under "Code Standards" in [AGENTS.md](AGENTS.md). In short:
+
+- Calculations go in `src/quant_finance/`, where they can be tested. Pages hold explanations, widgets and plots.
+- Every function in the library is fully type hinted; `mypy` runs in strict mode.
+- A long page has one `show_...()` function per section.
+- Use British English.
+- Before pushing, run what CI runs:
+
+```bash
+uv run ruff check . && uv run ruff format --check . && uv run mypy src/quant_finance && uv run pytest
+```
 
 ## Key Technologies
 
@@ -119,17 +140,15 @@ This project uses [pre-commit](https://pre-commit.com/) to enforce code quality 
 | **detect-secrets** | 1.5.0 | Prevents secrets from being committed to the repository |
 | **Ruff** | 0.17.2 | Linting with auto-fix - catches errors and style issues |
 | **Ruff Format** | 0.17.2 | Code formatting (Black-compatible style) - ensures consistent Python style |
+| **mypy** | from `uv.lock` | Strict type checking of `src/quant_finance` |
 
 ### Installation
 
 To install the pre-commit hooks locally:
 
 ```bash
-# Activate the virtual environment
-source .venv/bin/activate
-
 # Install the hooks (one-time setup)
-pre-commit install
+uv run pre-commit install
 ```
 
 ### Usage
@@ -138,13 +157,13 @@ Once installed, hooks run automatically on `git commit`. You can also run them m
 
 ```bash
 # Run on staged files only
-pre-commit run
+uv run pre-commit run
 
 # Run on all files in the repository
-pre-commit run --all-files
+uv run pre-commit run --all-files
 
 # Run a specific hook
-pre-commit run ruff-format --all-files
+uv run pre-commit run ruff-format --all-files
 ```
 
 ### Skipping Hooks

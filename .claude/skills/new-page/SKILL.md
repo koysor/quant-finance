@@ -10,19 +10,20 @@ Create a new Streamlit page following the quantitative finance project conventio
 **App:** $0 (one of: quant_finance, options, fixed_income, portfolio_management)
 **Page name:** $1 (snake_case filename without .py extension)
 
-The generated page MUST follow these conventions:
+Follow "Code Standards" in `AGENTS.md`. In addition, the page has:
 
-1. **Imports** — `import streamlit as st` plus any needed libraries (numpy, matplotlib, scipy)
-2. **Page config** — `st.set_page_config(page_title="...", page_icon="...", layout="wide")` with the correct icon:
+1. **Page config** — `st.set_page_config(page_title="...", page_icon="...", layout="wide")` with the correct icon:
    - `app_quant_finance/` — `📊`
    - `app_options/` — `📈`
    - `app_fixed_income/` — `🏦`
    - `app_portfolio_management/` — `💼`
-3. **Header** — `st.header("Page Title")`
-4. **Educational content** — introductory `st.write()` explaining the concept
-5. **Calculations** — import from `quant_finance` (add to `src/quant_finance/` with tests in `tests/` if missing); do not define models in the page
-6. **Mathematical formulation** — LaTeX via `st.latex()` with corresponding `st.code(latex_code, language="latex")`
-7. **Interactive example** — sliders/inputs with a matplotlib visualisation
-8. **British English spelling** throughout (e.g. optimise, modelling, colour)
+2. **Header** — `st.header("Page Title")`
+3. **Educational content** — introductory `st.write()` explaining the concept
+4. **Calculations** — imported from `quant_finance` (add to `src/quant_finance/` with tests in `tests/` if missing)
+5. **Mathematical formulation** — LaTeX via `st.latex()` with corresponding `st.code(latex_code, language="latex")`
+6. **Interactive example** — sliders or inputs with a matplotlib visualisation
+7. **Citation** — `st.caption()` with author and year
 
 Create the file at: `app_$0/pages/$1.py`
+
+Then run `uv run ruff format .`, `uv run ruff check .` and `uv run pytest tests/test_page_conventions.py tests/test_pages.py`, and fix any failures.

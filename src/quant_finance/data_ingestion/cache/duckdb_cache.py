@@ -5,12 +5,13 @@ Provides persistent local caching with automatic expiration management.
 """
 
 import io
-import duckdb
+import logging
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
+
+import duckdb
 import pandas as pd
-import logging
 
 from ..base.cache import BaseCache
 from ..config import DataIngestionConfig, get_default_config
@@ -98,6 +99,23 @@ class DuckDBCache(BaseCache):
         """,
     }
 
+    # For each table, the column each piece of metadata is stored in
+    _METADATA_COLUMNS = {
+        "equity_cache": {
+            "symbol": "symbol",
+            "start_date": "start_date",
+            "end_date": "end_date",
+            "interval": "interval",
+        },
+        "options_cache": {"symbol": "symbol", "expiration": "expiration_date"},
+        "fixed_income_cache": {
+            "instrument": "instrument",
+            "maturity": "maturity",
+            "start_date": "start_date",
+            "end_date": "end_date",
+        },
+    }
+
     _TABLE_INDEXES = {
         "equity_cache": [
             "CREATE INDEX IF NOT EXISTS idx_equity_symbol ON equity_cache(symbol)",
@@ -115,8 +133,8 @@ class DuckDBCache(BaseCache):
 
     def __init__(
         self,
-        config: Optional[DataIngestionConfig] = None,
-        db_path: Optional[str] = None,
+        config: DataIngestionConfig | None = None,
+        db_path: str | None = None,
     ):
         """Initialize DuckDB cache.
 
@@ -131,13 +149,9 @@ class DuckDBCache(BaseCache):
         """
         self.config = config or get_default_config()
 
-        # Determine database path
-        if db_path:
-            self.db_path = db_path
-        else:
-            self.db_path = self.config.cache_db_path
+        self.db_path = db_path or self.config.cache_db_path
 
-        # Ensure cache directory exists
+        # A custom db_path must be in a folder that already exists
         self.config.ensure_cache_dir()
 
         # Initialize connection
@@ -162,7 +176,7 @@ class DuckDBCache(BaseCache):
         except Exception as e:
             raise CacheError(f"Failed to initialize DuckDB cache: {e}") from e
 
-    def get(self, cache_key: str, table: str) -> Optional[pd.DataFrame]:
+    def get(self, cache_key: str, table: str) -> pd.DataFrame | None:
         """Retrieve cached data.
 
         Args:
@@ -245,64 +259,24 @@ class DuckDBCache(BaseCache):
             now = _utc_now()
             expires_at = now + timedelta(seconds=ttl_seconds)
 
-            # Build insert query based on table
-            if table == "equity_cache":
-                query = """
-                    INSERT OR REPLACE INTO equity_cache
-                    (cache_key, symbol, start_date, end_date, interval,
-                     data, created_at, expires_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """
-                params = [
-                    cache_key,
-                    metadata.get("symbol"),
-                    metadata.get("start_date"),
-                    metadata.get("end_date"),
-                    metadata.get("interval"),
-                    data_blob,
-                    now,
-                    expires_at,
-                ]
-
-            elif table == "options_cache":
-                query = """
-                    INSERT OR REPLACE INTO options_cache
-                    (cache_key, symbol, expiration_date,
-                     data, created_at, expires_at)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                """
-                params = [
-                    cache_key,
-                    metadata.get("symbol"),
-                    metadata.get("expiration"),
-                    data_blob,
-                    now,
-                    expires_at,
-                ]
-
-            elif table == "fixed_income_cache":
-                query = """
-                    INSERT OR REPLACE INTO fixed_income_cache
-                    (cache_key, instrument, maturity, start_date, end_date,
-                     data, created_at, expires_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """
-                params = [
-                    cache_key,
-                    metadata.get("instrument"),
-                    metadata.get("maturity"),
-                    metadata.get("start_date"),
-                    metadata.get("end_date"),
-                    data_blob,
-                    now,
-                    expires_at,
-                ]
-
-            else:
-                raise CacheError(f"Unsupported table: {table}")
+            # Column names come from the fixed mapping above, never from the
+            # caller; the values are passed as query parameters
+            columns = self._METADATA_COLUMNS[table]
+            row = {
+                "cache_key": cache_key,
+                **{column: metadata.get(key) for key, column in columns.items()},
+                "data": data_blob,
+                "created_at": now,
+                "expires_at": expires_at,
+            }
+            placeholders = ", ".join("?" for _ in row)
+            query = (
+                f"INSERT OR REPLACE INTO {table} ({', '.join(row)}) "
+                f"VALUES ({placeholders})"
+            )
 
             # Execute insert
-            self.con.execute(query, params)
+            self.con.execute(query, list(row.values()))
 
             logger.info(
                 f"Cached data for {cache_key} in {table} "
@@ -314,42 +288,34 @@ class DuckDBCache(BaseCache):
             raise CacheError(f"Failed to write to cache: {e}") from e
 
     def invalidate(
-        self, cache_key: Optional[str] = None, table: Optional[str] = None
+        self, cache_key: str | None = None, table: str | None = None
     ) -> None:
         """Invalidate (delete) cached data.
 
         Args:
-            cache_key: Specific key to invalidate (if None, invalidate all in table)
-            table: Table to invalidate (if None, invalidate all tables)
+            cache_key: Specific key to invalidate (if None, every entry)
+            table: Table to invalidate (if None, every table)
 
         Raises:
-            CacheError: If there's an error invalidating cache
+            CacheError: If the table is unknown or the delete fails
         """
+        if table is not None and table not in self._TABLE_SCHEMAS:
+            raise CacheError(f"Unknown cache table: {table}")
+        tables = [table] if table else list(self._TABLE_SCHEMAS)
+
         try:
-            if cache_key and table:
-                # Delete specific entry
-                query = f"DELETE FROM {table} WHERE cache_key = ?"
-                self.con.execute(query, [cache_key])
-                logger.info(f"Invalidated cache key {cache_key} in {table}")
-
-            elif table:
-                # Delete all entries in table
-                if table not in self._TABLE_SCHEMAS:
-                    raise CacheError(f"Unknown cache table: {table}")
-                query = f"DELETE FROM {table}"
-                self.con.execute(query)
-                logger.info(f"Invalidated all entries in {table}")
-
-            else:
-                # Delete all entries in all tables
-                for table_name in self._TABLE_SCHEMAS.keys():
-                    query = f"DELETE FROM {table_name}"
-                    self.con.execute(query)
-                logger.info("Invalidated entire cache")
-
+            for table_name in tables:
+                if cache_key is None:
+                    self.con.execute(f"DELETE FROM {table_name}")
+                else:
+                    self.con.execute(
+                        f"DELETE FROM {table_name} WHERE cache_key = ?", [cache_key]
+                    )
         except Exception as e:
             logger.error(f"Error invalidating cache: {e}")
             raise CacheError(f"Failed to invalidate cache: {e}") from e
+
+        logger.info(f"Invalidated {cache_key or 'all entries'} in {', '.join(tables)}")
 
     def cleanup_expired(self) -> int:
         """Remove expired cache entries.
@@ -364,7 +330,7 @@ class DuckDBCache(BaseCache):
             total_removed = 0
             now = _utc_now()
 
-            for table_name in self._TABLE_SCHEMAS.keys():
+            for table_name in self._TABLE_SCHEMAS:
                 # Count entries to be removed
                 count_query = f"""
                     SELECT COUNT(*)
@@ -390,7 +356,7 @@ class DuckDBCache(BaseCache):
             logger.error(f"Error during cache cleanup: {e}")
             raise CacheError(f"Failed to cleanup cache: {e}") from e
 
-    def get_cache_stats(self) -> Dict[str, Any]:
+    def get_cache_stats(self) -> dict[str, Any]:
         """Get cache statistics.
 
         Returns:
@@ -402,7 +368,7 @@ class DuckDBCache(BaseCache):
             >>> print(f"Total entries: {stats['total_entries']}")
         """
         try:
-            stats: Dict[str, Any] = {
+            stats: dict[str, Any] = {
                 "db_path": self.db_path,
                 "db_size_mb": Path(self.db_path).stat().st_size / (1024 * 1024),
                 "tables": {},
@@ -410,7 +376,7 @@ class DuckDBCache(BaseCache):
 
             total_entries = 0
 
-            for table_name in self._TABLE_SCHEMAS.keys():
+            for table_name in self._TABLE_SCHEMAS:
                 # Count total entries
                 total_query = f"SELECT COUNT(*) FROM {table_name}"
                 total_count = self.con.execute(total_query).fetchone()[0]
@@ -454,7 +420,7 @@ class DuckDBCache(BaseCache):
             self.con = None
             logger.info("Closed DuckDB cache connection")
 
-    def __del__(self):
+    def __del__(self) -> None:
         """Cleanup on deletion."""
         self.close()
 

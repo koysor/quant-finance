@@ -4,13 +4,16 @@ Abstract base fetcher class for data ingestion.
 Provides the core cache-or-fetch pattern used by all data fetchers.
 """
 
-from abc import ABC, abstractmethod
-from datetime import UTC, datetime, timedelta
-from typing import Any, Optional
 import logging
 import threading
+from abc import ABC, abstractmethod
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 import pandas as pd
 
+from ..cache.duckdb_cache import DuckDBCache
 from ..config import DataIngestionConfig, get_default_config
 from ..exceptions import (
     CacheError,
@@ -20,6 +23,8 @@ from ..exceptions import (
     SymbolNotFoundError,
     ValidationError,
 )
+from ..utils.rate_limiter import TokenBucketLimiter
+from ..utils.retry import ExponentialBackoffRetry
 from .cache import BaseCache
 
 logger = logging.getLogger(__name__)
@@ -31,14 +36,14 @@ CACHE_KEY_VERSION = "v2"
 # One rate limiter per (rate, burst) setting, shared by every fetcher in the
 # process. A limiter per fetcher instance would not limit anything, because
 # callers such as the Streamlit helpers create a new fetcher for each request.
-_shared_limiters: dict[tuple[float, int], Any] = {}
+_shared_limiters: dict[tuple[float, int], TokenBucketLimiter] = {}
 _shared_limiters_lock = threading.Lock()
 
 
-def _shared_rate_limiter(tokens_per_second: float, bucket_size: int) -> Any:
+def _shared_rate_limiter(
+    tokens_per_second: float, bucket_size: int
+) -> TokenBucketLimiter:
     """Return the process-wide rate limiter for these settings."""
-    from ..utils.rate_limiter import TokenBucketLimiter
-
     key = (tokens_per_second, bucket_size)
     with _shared_limiters_lock:
         if key not in _shared_limiters:
@@ -53,7 +58,7 @@ def _shared_rate_limiter(tokens_per_second: float, bucket_size: int) -> Any:
 SETTLEMENT_DAYS = 3
 
 
-def window_is_closed(end_date: Optional[str]) -> bool:
+def window_is_closed(end_date: str | None) -> bool:
     """Whether a date range ended long enough ago that its data is final.
 
     Args:
@@ -116,15 +121,15 @@ class BaseFetcher(ABC):
     Attributes:
         config: Configuration instance
         cache: Cache implementation
-        rate_limiter: Rate limiter instance (set in subclasses after utils are imported)
-        retry_strategy: Retry strategy instance (set in subclasses after utils are imported)
+        rate_limiter: Rate limiter shared by fetchers with the same settings
+        retry_strategy: How failed requests are retried
         cache_table: Name of cache table to use
     """
 
     def __init__(
         self,
-        config: Optional[DataIngestionConfig] = None,
-        cache: Optional[BaseCache] = None,
+        config: DataIngestionConfig | None = None,
+        cache: BaseCache | None = None,
         cache_table: str = "default_cache",
     ):
         """Initialize base fetcher.
@@ -137,26 +142,21 @@ class BaseFetcher(ABC):
         self.config = config or get_default_config()
         self.cache_table = cache_table
 
-        # Cache will be set after importing cache implementations
+        # Each is created on first use, so that building a fetcher does not
+        # open the cache database
         self._cache = cache
-
-        # Rate limiter and retry strategy will be set by subclasses
-        # after importing utils to avoid circular dependencies
-        self._rate_limiter = None
-        self._retry_strategy = None
+        self._rate_limiter: TokenBucketLimiter | None = None
+        self._retry_strategy: ExponentialBackoffRetry | None = None
 
     @property
     def cache(self) -> BaseCache:
         """Get cache instance, lazily initialized."""
         if self._cache is None:
-            # Import here to avoid circular dependency
-            from ..cache.duckdb_cache import DuckDBCache
-
             self._cache = DuckDBCache(config=self.config)
         return self._cache
 
     @property
-    def rate_limiter(self):
+    def rate_limiter(self) -> TokenBucketLimiter:
         """Get the rate limiter shared by all fetchers with the same settings."""
         if self._rate_limiter is None:
             self._rate_limiter = _shared_rate_limiter(
@@ -165,11 +165,9 @@ class BaseFetcher(ABC):
         return self._rate_limiter
 
     @property
-    def retry_strategy(self):
+    def retry_strategy(self) -> ExponentialBackoffRetry:
         """Get retry strategy instance, lazily initialized."""
         if self._retry_strategy is None:
-            from ..utils.retry import ExponentialBackoffRetry
-
             self._retry_strategy = ExponentialBackoffRetry(
                 max_retries=self.config.max_retries,
                 base_delay=self.config.retry_base_delay,
@@ -225,7 +223,9 @@ class BaseFetcher(ABC):
         """
         pass
 
-    def get_cached_or_fetch(self, use_cache: bool = True, **kwargs) -> pd.DataFrame:
+    def get_cached_or_fetch(
+        self, use_cache: bool = True, **kwargs: Any
+    ) -> pd.DataFrame:
         """Get data from cache or fetch if not cached.
 
         This implements the main cache-or-fetch pattern with
@@ -268,12 +268,11 @@ class BaseFetcher(ABC):
         data = self._fetch_with_retry(**kwargs)
 
         # Validate data if enabled
-        if self.config.validate_data:
-            if not self._validate_data(data):
-                raise ValidationError(
-                    f"Data validation failed for {cache_key}. "
-                    f"Data shape: {data.shape}, columns: {list(data.columns)}"
-                )
+        if self.config.validate_data and not self._validate_data(data):
+            raise ValidationError(
+                f"Data validation failed for {cache_key}. "
+                f"Data shape: {data.shape}, columns: {list(data.columns)}"
+            )
 
         # Cache successful fetch
         if use_cache:
@@ -305,7 +304,7 @@ class BaseFetcher(ABC):
         """
         return self.config.default_ttl_seconds
 
-    def _get_cache_metadata(self, *args: Any, **kwargs: Any) -> dict:
+    def _get_cache_metadata(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         """Get metadata to store with cached data.
 
         Subclasses can override to add custom metadata.
@@ -318,7 +317,9 @@ class BaseFetcher(ABC):
         """
         return {}
 
-    def _call_with_retry(self, func: Any, *args: Any, **kwargs: Any) -> Any:
+    def _call_with_retry[**P, R](
+        self, func: Callable[P, R], *args: P.args, **kwargs: P.kwargs
+    ) -> R:
         """Call a data-source function with rate limiting and retries.
 
         Each attempt takes its own rate-limit token, and errors are
@@ -337,7 +338,7 @@ class BaseFetcher(ABC):
             DataIngestionError: The classified error from the last attempt
         """
 
-        def attempt() -> Any:
+        def attempt() -> R:
             with self.rate_limiter.throttle():
                 try:
                     return func(*args, **kwargs)
@@ -348,11 +349,11 @@ class BaseFetcher(ABC):
 
         return self.retry_strategy.execute(attempt)
 
-    def _fetch_with_retry(self, **kwargs: Any) -> Any:
+    def _fetch_with_retry(self, **kwargs: Any) -> pd.DataFrame:
         """Call _fetch_impl with rate limiting and retries; see _call_with_retry."""
         return self._call_with_retry(self._fetch_impl, **kwargs)
 
-    def invalidate_cache(self, **kwargs) -> None:
+    def invalidate_cache(self, **kwargs: Any) -> None:
         """Invalidate cache for specific parameters.
 
         Args:

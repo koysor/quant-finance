@@ -2,16 +2,38 @@
 Data validation utilities for verifying fetched data quality.
 """
 
-from datetime import datetime
-from typing import List
-import pandas as pd
 import logging
+import re
+from datetime import datetime
+
+import pandas as pd
 
 logger = logging.getLogger(__name__)
 
 # Plausible range for government bond yields, in percent
 MIN_YIELD_PERCENT = -5.0
 MAX_YIELD_PERCENT = 50.0
+
+# Letters, digits, dots, hyphens, carets (indices such as ^GSPC) and equals
+# signs (FX such as GBPUSD=X, futures such as ES=F)
+SYMBOL_PATTERN = re.compile(r"^[A-Za-z0-9.\-^=]+$")
+
+# The bar sizes Yahoo Finance accepts
+VALID_INTERVALS = (
+    "1m",
+    "2m",
+    "5m",
+    "15m",
+    "30m",
+    "60m",
+    "90m",
+    "1h",
+    "1d",
+    "5d",
+    "1wk",
+    "1mo",
+    "3mo",
+)
 
 
 class DataValidator:
@@ -234,11 +256,7 @@ class DataValidator:
             logger.error(f"Symbol too long: {symbol} ({len(symbol)} chars)")
             return False
 
-        # Allow alphanumeric, dots, hyphens, carets (indices like ^GSPC) and
-        # equals signs (FX like GBPUSD=X, futures like ES=F)
-        import re
-
-        if not re.match(r"^[A-Za-z0-9.\-^=]+$", symbol):
+        if not SYMBOL_PATTERN.match(symbol):
             logger.error(f"Symbol contains invalid characters: {symbol}")
             return False
 
@@ -255,70 +273,11 @@ class DataValidator:
         Returns:
             True if valid, False otherwise
         """
-        valid_intervals = [
-            "1m",
-            "2m",
-            "5m",
-            "15m",
-            "30m",
-            "60m",
-            "90m",
-            "1h",
-            "1d",
-            "5d",
-            "1wk",
-            "1mo",
-            "3mo",
-        ]
-
-        if interval not in valid_intervals:
+        if interval not in VALID_INTERVALS:
             logger.error(
-                f"Invalid interval: {interval}. Must be one of {valid_intervals}"
+                f"Invalid interval: {interval}. Must be one of {VALID_INTERVALS}"
             )
             return False
 
         logger.debug(f"Interval validation passed: {interval}")
         return True
-
-
-def validate_dataframe_not_empty(df: pd.DataFrame, name: str = "DataFrame") -> bool:
-    """Quick validation that DataFrame is not empty.
-
-    Args:
-        df: DataFrame to check
-        name: Name for logging
-
-    Returns:
-        True if not empty, False otherwise
-    """
-    if df is None:
-        logger.error(f"{name} is None")
-        return False
-
-    if df.empty:
-        logger.error(f"{name} is empty")
-        return False
-
-    return True
-
-
-def validate_required_columns(
-    df: pd.DataFrame, required_columns: List[str], name: str = "DataFrame"
-) -> bool:
-    """Validate that DataFrame has required columns.
-
-    Args:
-        df: DataFrame to check
-        required_columns: List of required column names
-        name: Name for logging
-
-    Returns:
-        True if all columns present, False otherwise
-    """
-    missing = [col for col in required_columns if col not in df.columns]
-
-    if missing:
-        logger.error(f"{name} missing required columns: {missing}")
-        return False
-
-    return True

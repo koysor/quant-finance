@@ -77,6 +77,10 @@ LaTeX formula sections should be wrapped in `st.expander()` blocks to keep pages
 
 Check for use of `st.info()`, `st.warning()`, `st.success()`, or `st.error()` callout boxes. This check is advisory only — absence is noted but does not count as a failure.
 
+### 10. Readability
+
+Judge each page against "Streamlit pages" and "Everywhere" under Code Standards in `AGENTS.md`. In particular, flag: a page with several sections or tabs that is not split into `show_<section>()` functions with docstrings; calculations defined in the page that belong in `quant_finance`; repeated plotting code that one helper could replace; unnamed numbers with a meaning.
+
 ## Output Format
 
 Produce a structured report with three sections:
@@ -85,7 +89,7 @@ Produce a structured report with three sections:
 
 For each page file, show a table row with:
 - File path
-- Pass (P), Fail (F), or Advisory (A) for each convention (1-9)
+- Pass (P), Fail (F), or Advisory (A) for each convention (1-10)
 - Notes on specific failures with line numbers
 
 ### 2. Summary Matrix
@@ -99,6 +103,6 @@ List the top 5 most impactful recommendations, sorted by the number of pages aff
 ## Procedure
 
 1. Use Glob to find all `app_*/pages/*.py` files
-2. Read each file and evaluate all 9 conventions
+2. Read each file and evaluate all 10 conventions
 3. Compile the per-page table, summary matrix, and recommendations
 4. Output the complete structured report

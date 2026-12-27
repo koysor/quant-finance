@@ -8,9 +8,9 @@ st.write(
     "The Black-Scholes model can be used to calculate the theoretical price of European call and put options."
 )
 st.write(
-    "The model assumes that the stock price follows a geometric Brownian motion with constant volatility and interest rate."
+    "The model assumes that the stock price follows a geometric Brownian motion with constant volatility and interest rate. "
     "The Black-Scholes equation is a **partial differential equation** (PDE) that governs the price evolution of "
-    "financial derivatives, such as options."
+    "financial derivatives, such as options. "
     "It models the price $V(t,S)$ of an option as a function of the underlying asset price $S$ and time $t$."
 )
 

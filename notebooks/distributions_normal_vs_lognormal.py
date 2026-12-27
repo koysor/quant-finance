@@ -7,8 +7,8 @@ app = marimo.App(width="full")
 @app.cell
 def _():
     import marimo as mo
-    import numpy as np
     import matplotlib.pyplot as plt
+    import numpy as np
 
     return mo, np, plt
 

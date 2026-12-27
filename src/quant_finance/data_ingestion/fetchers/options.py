@@ -4,16 +4,17 @@ Options data fetcher using Yahoo Finance (yfinance).
 Provides methods for fetching options chains and available expirations.
 """
 
+import logging
 import warnings
-from typing import Any, List, Optional, Tuple
+from typing import Any
+
 import pandas as pd
 import yfinance as yf
-import logging
 
 from ..base.fetcher import CACHE_KEY_VERSION, BaseFetcher
 from ..config import DataIngestionConfig
-from ..utils.validators import DataValidator
 from ..exceptions import NoDataError, ValidationError
+from ..utils.validators import DataValidator
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ OPTION_TYPE_COLUMN = "OptionType"
 EXPIRATION_COLUMN = "Expiration"
 
 
-def _split_chain(chain: pd.DataFrame) -> Tuple[pd.DataFrame, pd.DataFrame]:
+def _split_chain(chain: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Split a combined chain into (calls, puts), dropping the type column."""
     sides = []
     for option_type in ("call", "put"):
@@ -43,7 +44,7 @@ class OptionsFetcher(BaseFetcher):
         >>> calls, puts = fetcher.fetch_option_chain("AAPL", "2024-01-19")
     """
 
-    def __init__(self, config: Optional[DataIngestionConfig] = None):
+    def __init__(self, config: DataIngestionConfig | None = None):
         """Initialize options fetcher.
 
         Args:
@@ -51,9 +52,7 @@ class OptionsFetcher(BaseFetcher):
         """
         super().__init__(config=config, cache_table="options_cache")
 
-    def _fetch_impl(
-        self, symbol: str, expiration: Optional[str] = None
-    ) -> pd.DataFrame:
+    def _fetch_impl(self, symbol: str, expiration: str | None = None) -> pd.DataFrame:
         """Fetch an options chain from Yahoo Finance.
 
         Args:
@@ -137,7 +136,7 @@ class OptionsFetcher(BaseFetcher):
         return DataValidator.validate_options_data(calls, puts, strict=strict_mode)
 
     def _build_cache_key(
-        self, symbol: str, expiration: Optional[str] = None, **kwargs
+        self, symbol: str, expiration: str | None = None, **kwargs: Any
     ) -> str:
         """Build cache key for options data.
 
@@ -152,8 +151,8 @@ class OptionsFetcher(BaseFetcher):
         return f"options:{CACHE_KEY_VERSION}:{symbol}:{exp_str}"
 
     def _get_cache_metadata(
-        self, symbol: str, expiration: Optional[str] = None, **kwargs
-    ) -> dict:
+        self, symbol: str, expiration: str | None = None, **kwargs: Any
+    ) -> dict[str, Any]:
         """Get metadata for caching.
 
         For the nearest expiry the date is not known until the chain is
@@ -172,7 +171,7 @@ class OptionsFetcher(BaseFetcher):
         """Option prices move intraday, so chains are cached briefly."""
         return self.config.options_ttl_seconds
 
-    def get_available_expirations(self, symbol: str) -> List[str]:
+    def get_available_expirations(self, symbol: str) -> list[str]:
         """Get list of available expiration dates for a symbol.
 
         Not cached, but rate limited and retried.
@@ -199,8 +198,8 @@ class OptionsFetcher(BaseFetcher):
         return list(expirations)
 
     def fetch_option_chain(
-        self, symbol: str, expiration: Optional[str] = None, use_cache: bool = True
-    ) -> Tuple[pd.DataFrame, pd.DataFrame]:
+        self, symbol: str, expiration: str | None = None, use_cache: bool = True
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
         """Fetch options chain for a symbol.
 
         Args:

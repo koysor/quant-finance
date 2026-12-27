@@ -1,6 +1,11 @@
-import streamlit as st
-import numpy as np
+from dataclasses import dataclass
+
 import matplotlib.pyplot as plt
+import numpy as np
+import streamlit as st
+from matplotlib.figure import Figure
+from numpy.typing import NDArray
+from streamlit.delta_generator import DeltaGenerator
 
 from quant_finance.options.arbitrage import static_arbitrage_violations
 from quant_finance.options.payoffs import OptionLeg, strategy_payoff
@@ -42,6 +47,10 @@ with col1:
     )
 
 RATE = 0.05  # Risk-free rate used for pricing throughout the page
+# Time assumed left on the longer-dated option when the nearer one expires
+REMAINING_FAR_YEARS = 30 / 365
+# Calls bought and sold in each ratio spread
+RATIOS = {"1:2": (1, 2), "1:3": (1, 3), "2:3": (2, 3)}
 
 # Strategies whose options all share one expiry: their premiums default to
 # Black-Scholes prices and are checked for static arbitrage
@@ -98,6 +107,59 @@ def warn_if_arbitrage(strikes: list[float], premiums: list[float]) -> None:
         )
 
 
+@dataclass(frozen=True)
+class Marker:
+    """A vertical line marking a price, such as a strike, on a payoff chart."""
+
+    price: float
+    label: str
+    colour: str = "red"
+    line_style: str = "--"
+    alpha: float | None = None
+
+
+def plot_payoff(
+    stock_prices: NDArray[np.float64],
+    payoff: NDArray[np.float64],
+    markers: list[Marker],
+    *,
+    title: str,
+    line_label: str,
+    xlabel: str = "Stock Price at Expiration",
+    legend_font_size: float | None = None,
+) -> Figure:
+    """Profit and loss against stock price, shaded green for profit, red for loss."""
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.plot(stock_prices, payoff, "b-", linewidth=2, label=line_label)
+    ax.axhline(y=0, color="black", linestyle="-", linewidth=0.5)
+    for marker in markers:
+        ax.axvline(
+            x=marker.price,
+            color=marker.colour,
+            linestyle=marker.line_style,
+            linewidth=1,
+            alpha=marker.alpha,
+            label=marker.label,
+        )
+    for shaded, colour in ((payoff > 0, "green"), (payoff < 0, "red")):
+        ax.fill_between(stock_prices, payoff, 0, where=shaded, alpha=0.3, color=colour)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel("Profit/Loss")
+    ax.set_title(title, fontsize=14, fontweight="bold")
+    ax.legend(loc="best", fontsize=legend_font_size)
+    ax.grid(True, alpha=0.3)
+    return fig
+
+
+def show_chart_beside_text(fig: Figure) -> DeltaGenerator:
+    """Draw the chart in a wide left column and return the column for its text."""
+    chart_col, text_col = st.columns([3, 2])
+    with chart_col:
+        st.pyplot(fig)
+        plt.close(fig)
+    return text_col
+
+
 # Strategy-specific inputs and calculations
 if strategy == "Straddle":
     with col1:
@@ -139,47 +201,25 @@ if strategy == "Straddle":
     break_even_lower = strike - total_premium
     break_even_upper = strike + total_premium
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(stock_prices, payoff, "b-", linewidth=2, label="Straddle P/L")
-    ax.axhline(y=0, color="black", linestyle="-", linewidth=0.5)
-    ax.axvline(
-        x=strike,
-        color="red",
-        linestyle="--",
-        linewidth=1,
-        label=f"Strike: {strike:.0f}",
+    markers = [
+        Marker(strike, f"Strike: {strike:.0f}"),
+        Marker(break_even_lower, f"BE Lower: {break_even_lower:.2f}", colour="green"),
+        Marker(
+            break_even_upper,
+            f"BE Upper: {break_even_upper:.2f}",
+            colour="green",
+            line_style=":",
+        ),
+    ]
+    fig = plot_payoff(
+        stock_prices,
+        payoff,
+        markers,
+        title="Long Straddle Payoff",
+        line_label="Straddle P/L",
     )
-    ax.axvline(
-        x=break_even_lower,
-        color="green",
-        linestyle="--",
-        linewidth=1,
-        label=f"BE Lower: {break_even_lower:.2f}",
-    )
-    ax.axvline(
-        x=break_even_upper,
-        color="green",
-        linestyle=":",
-        linewidth=1,
-        label=f"BE Upper: {break_even_upper:.2f}",
-    )
-    ax.fill_between(
-        stock_prices, payoff, 0, where=(payoff > 0), alpha=0.3, color="green"
-    )
-    ax.fill_between(stock_prices, payoff, 0, where=(payoff < 0), alpha=0.3, color="red")
-    ax.set_xlabel("Stock Price at Expiration")
-    ax.set_ylabel("Profit/Loss")
-    ax.set_title("Long Straddle Payoff", fontsize=14, fontweight="bold")
-    ax.legend(loc="best")
-    ax.grid(True, alpha=0.3)
 
-    chart_col, text_col = st.columns([3, 2])
-
-    with chart_col:
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with text_col:
+    with show_chart_beside_text(fig):
         st.markdown("#### Strategy Explanation")
         st.markdown("""
 A **Straddle** involves buying both a call and a put option at the same strike price and expiration date.
@@ -235,57 +275,29 @@ elif strategy == "Strangle":
     break_even_lower = put_strike - total_premium
     break_even_upper = call_strike + total_premium
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(stock_prices, payoff, "b-", linewidth=2, label="Strangle P/L")
-    ax.axhline(y=0, color="black", linestyle="-", linewidth=0.5)
-    ax.axvline(
-        x=put_strike,
-        color="red",
-        linestyle="--",
-        linewidth=1,
-        label=f"Put Strike: {put_strike:.0f}",
+    markers = [
+        Marker(put_strike, f"Put Strike: {put_strike:.0f}"),
+        Marker(call_strike, f"Call Strike: {call_strike:.0f}", line_style=":"),
+        Marker(break_even_lower, f"BE Lower: {break_even_lower:.2f}", colour="green"),
+        Marker(
+            break_even_upper,
+            f"BE Upper: {break_even_upper:.2f}",
+            colour="green",
+            line_style=":",
+        ),
+    ]
+    fig = plot_payoff(
+        stock_prices,
+        payoff,
+        markers,
+        title="Long Strangle Payoff",
+        line_label="Strangle P/L",
     )
-    ax.axvline(
-        x=call_strike,
-        color="red",
-        linestyle=":",
-        linewidth=1,
-        label=f"Call Strike: {call_strike:.0f}",
-    )
-    ax.axvline(
-        x=break_even_lower,
-        color="green",
-        linestyle="--",
-        linewidth=1,
-        label=f"BE Lower: {break_even_lower:.2f}",
-    )
-    ax.axvline(
-        x=break_even_upper,
-        color="green",
-        linestyle=":",
-        linewidth=1,
-        label=f"BE Upper: {break_even_upper:.2f}",
-    )
-    ax.fill_between(
-        stock_prices, payoff, 0, where=(payoff > 0), alpha=0.3, color="green"
-    )
-    ax.fill_between(stock_prices, payoff, 0, where=(payoff < 0), alpha=0.3, color="red")
-    ax.set_xlabel("Stock Price at Expiration")
-    ax.set_ylabel("Profit/Loss")
-    ax.set_title("Long Strangle Payoff", fontsize=14, fontweight="bold")
-    ax.legend(loc="best")
-    ax.grid(True, alpha=0.3)
 
-    chart_col, text_col = st.columns([3, 2])
-
-    with chart_col:
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with text_col:
+    with show_chart_beside_text(fig):
         st.markdown("#### Strategy Explanation")
         st.markdown("""
-A**Strangle** involves buying an OTM call and an OTM put with the **same expiration** but **different strike prices**.
+A **Strangle** involves buying an OTM call and an OTM put with the **same expiration** but **different strike prices**.
 
 **When to use:** Similar to a straddle but cheaper, used when expecting large price movement in either
 direction. The stock needs to move further to profit compared to a straddle.
@@ -361,49 +373,20 @@ elif strategy == "Butterfly":
     break_even_lower = lower_strike + net_debit
     break_even_upper = upper_strike - net_debit
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(stock_prices, payoff, "b-", linewidth=2, label="Butterfly P/L")
-    ax.axhline(y=0, color="black", linestyle="-", linewidth=0.5)
-    ax.axvline(
-        x=lower_strike,
-        color="red",
-        linestyle="--",
-        linewidth=1,
-        alpha=0.7,
-        label=f"K1: {lower_strike:.0f}",
+    markers = [
+        Marker(lower_strike, f"K1: {lower_strike:.0f}", alpha=0.7),
+        Marker(middle_strike, f"K2: {middle_strike:.0f}", line_style="-"),
+        Marker(upper_strike, f"K3: {upper_strike:.0f}", line_style=":", alpha=0.7),
+    ]
+    fig = plot_payoff(
+        stock_prices,
+        payoff,
+        markers,
+        title="Long Butterfly Spread Payoff",
+        line_label="Butterfly P/L",
     )
-    ax.axvline(
-        x=middle_strike,
-        color="red",
-        linestyle="-",
-        linewidth=1,
-        label=f"K2: {middle_strike:.0f}",
-    )
-    ax.axvline(
-        x=upper_strike,
-        color="red",
-        linestyle=":",
-        linewidth=1,
-        alpha=0.7,
-        label=f"K3: {upper_strike:.0f}",
-    )
-    ax.fill_between(
-        stock_prices, payoff, 0, where=(payoff > 0), alpha=0.3, color="green"
-    )
-    ax.fill_between(stock_prices, payoff, 0, where=(payoff < 0), alpha=0.3, color="red")
-    ax.set_xlabel("Stock Price at Expiration")
-    ax.set_ylabel("Profit/Loss")
-    ax.set_title("Long Butterfly Spread Payoff", fontsize=14, fontweight="bold")
-    ax.legend(loc="best")
-    ax.grid(True, alpha=0.3)
 
-    chart_col, text_col = st.columns([3, 2])
-
-    with chart_col:
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with text_col:
+    with show_chart_beside_text(fig):
         st.markdown("#### Strategy Explanation")
         st.markdown("""
 **Butterfly Spread** combines a bull spread and a bear spread with three strike prices.
@@ -459,35 +442,20 @@ elif strategy == "Condor":
 
     max_profit = k2 - k1 - net_debit
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(stock_prices, payoff, "b-", linewidth=2, label="Condor P/L")
-    ax.axhline(y=0, color="black", linestyle="-", linewidth=0.5)
-    for k, label in [(k1, "K1"), (k2, "K2"), (k3, "K3"), (k4, "K4")]:
-        ax.axvline(
-            x=k,
-            color="red",
-            linestyle="--",
-            linewidth=1,
-            alpha=0.6,
-            label=f"{label}: {k:.0f}",
-        )
-    ax.fill_between(
-        stock_prices, payoff, 0, where=(payoff > 0), alpha=0.3, color="green"
+    markers = [
+        Marker(k, f"K{i}: {k:.0f}", alpha=0.6)
+        for i, k in enumerate((k1, k2, k3, k4), start=1)
+    ]
+    fig = plot_payoff(
+        stock_prices,
+        payoff,
+        markers,
+        title="Long Condor Spread Payoff",
+        line_label="Condor P/L",
+        legend_font_size=8,
     )
-    ax.fill_between(stock_prices, payoff, 0, where=(payoff < 0), alpha=0.3, color="red")
-    ax.set_xlabel("Stock Price at Expiration")
-    ax.set_ylabel("Profit/Loss")
-    ax.set_title("Long Condor Spread Payoff", fontsize=14, fontweight="bold")
-    ax.legend(loc="best", fontsize=8)
-    ax.grid(True, alpha=0.3)
 
-    chart_col, text_col = st.columns([3, 2])
-
-    with chart_col:
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with text_col:
+    with show_chart_beside_text(fig):
         st.markdown("#### Strategy Explanation")
         st.markdown("""
 **Condor Spread** uses four strike prices: Buy K1 call, sell K2 call, sell K3 call, buy K4 call.
@@ -522,19 +490,14 @@ elif strategy == "Ratio Spread":
             value=110.0,
             step=1.0,
         )
-        ratio = st.selectbox("Ratio (Buy:Sell)", ["1:2", "1:3", "2:3"], index=0)
+        ratio = st.selectbox("Ratio (Buy:Sell)", list(RATIOS), index=0)
     with col2:
         lower_premium = premium_input("Lower Call Premium", "call", lower_strike)
         upper_premium = premium_input("Upper Call Premium", "call", upper_strike)
 
     warn_if_arbitrage([lower_strike, upper_strike], [lower_premium, upper_premium])
 
-    if ratio == "1:2":
-        buy_qty, sell_qty = 1, 2
-    elif ratio == "1:3":
-        buy_qty, sell_qty = 1, 3
-    else:
-        buy_qty, sell_qty = 2, 3
+    buy_qty, sell_qty = RATIOS[ratio]
 
     net_credit = sell_qty * upper_premium - buy_qty * lower_premium
     stock_prices = np.linspace(lower_strike * 0.7, upper_strike * 1.5, 200)
@@ -549,44 +512,19 @@ elif strategy == "Ratio Spread":
         -net_credit,
     )
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(stock_prices, payoff, "b-", linewidth=2, label="Ratio Spread P/L")
-    ax.axhline(y=0, color="black", linestyle="-", linewidth=0.5)
-    ax.axvline(
-        x=lower_strike,
-        color="red",
-        linestyle="--",
-        linewidth=1,
-        label=f"Buy Strike: {lower_strike:.0f}",
+    markers = [
+        Marker(lower_strike, f"Buy Strike: {lower_strike:.0f}"),
+        Marker(upper_strike, f"Sell Strike: {upper_strike:.0f}", colour="orange"),
+    ]
+    fig = plot_payoff(
+        stock_prices,
+        payoff,
+        markers,
+        title=f"Ratio Call Spread ({buy_qty}:{sell_qty}) Payoff",
+        line_label="Ratio Spread P/L",
     )
-    ax.axvline(
-        x=upper_strike,
-        color="orange",
-        linestyle="--",
-        linewidth=1,
-        label=f"Sell Strike: {upper_strike:.0f}",
-    )
-    ax.fill_between(
-        stock_prices, payoff, 0, where=(payoff > 0), alpha=0.3, color="green"
-    )
-    ax.fill_between(stock_prices, payoff, 0, where=(payoff < 0), alpha=0.3, color="red")
-    ax.set_xlabel("Stock Price at Expiration")
-    ax.set_ylabel("Profit/Loss")
-    ax.set_title(
-        f"Ratio Call Spread ({buy_qty}:{sell_qty}) Payoff",
-        fontsize=14,
-        fontweight="bold",
-    )
-    ax.legend(loc="best")
-    ax.grid(True, alpha=0.3)
 
-    chart_col, text_col = st.columns([3, 2])
-
-    with chart_col:
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with text_col:
+    with show_chart_beside_text(fig):
         st.markdown("#### Strategy Explanation")
         st.markdown(f"""
 **Ratio Spread** involves buying calls at one strike and selling more calls at a higher strike.
@@ -635,35 +573,20 @@ elif strategy == "Christmas Tree":
         net_debit,
     )
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(stock_prices, payoff, "b-", linewidth=2, label="Christmas Tree P/L")
-    ax.axhline(y=0, color="black", linestyle="-", linewidth=0.5)
-    ax.axvline(
-        x=k1, color="green", linestyle="--", linewidth=1, label=f"K1 (Buy): {k1:.0f}"
+    markers = [
+        Marker(k1, f"K1 (Buy): {k1:.0f}", colour="green"),
+        Marker(k2, f"K2 (Sell): {k2:.0f}"),
+        Marker(k3, f"K3 (Sell): {k3:.0f}", line_style=":"),
+    ]
+    fig = plot_payoff(
+        stock_prices,
+        payoff,
+        markers,
+        title="Christmas Tree Spread Payoff",
+        line_label="Christmas Tree P/L",
     )
-    ax.axvline(
-        x=k2, color="red", linestyle="--", linewidth=1, label=f"K2 (Sell): {k2:.0f}"
-    )
-    ax.axvline(
-        x=k3, color="red", linestyle=":", linewidth=1, label=f"K3 (Sell): {k3:.0f}"
-    )
-    ax.fill_between(
-        stock_prices, payoff, 0, where=(payoff > 0), alpha=0.3, color="green"
-    )
-    ax.fill_between(stock_prices, payoff, 0, where=(payoff < 0), alpha=0.3, color="red")
-    ax.set_xlabel("Stock Price at Expiration")
-    ax.set_ylabel("Profit/Loss")
-    ax.set_title("Christmas Tree Spread Payoff", fontsize=14, fontweight="bold")
-    ax.legend(loc="best")
-    ax.grid(True, alpha=0.3)
 
-    chart_col, text_col = st.columns([3, 2])
-
-    with chart_col:
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with text_col:
+    with show_chart_beside_text(fig):
         st.markdown("#### Strategy Explanation")
         st.markdown("""
 **Christmas Tree** (also called a Ladder) involves buying one call at a lower strike and
@@ -715,40 +638,25 @@ elif strategy == "Calendar Spread":
     )  # Short call at expiry
 
     # Far-term option still has time value
-    remaining_time = 30 / 365  # Assume 30 days left on far option
-    far_value = black_scholes_call(stock_prices, strike, remaining_time, 0.05, iv_far)
+    far_value = black_scholes_call(
+        stock_prices, strike, REMAINING_FAR_YEARS, RATE, iv_far
+    )
 
     payoff = near_payoff + far_value - net_debit
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(stock_prices, payoff, "b-", linewidth=2, label="Calendar Spread P/L")
-    ax.axhline(y=0, color="black", linestyle="-", linewidth=0.5)
-    ax.axvline(
-        x=strike,
-        color="red",
-        linestyle="--",
-        linewidth=1,
-        label=f"Strike: {strike:.0f}",
+    markers = [
+        Marker(strike, f"Strike: {strike:.0f}"),
+    ]
+    fig = plot_payoff(
+        stock_prices,
+        payoff,
+        markers,
+        title="Calendar Spread Payoff (at near-term expiry)",
+        line_label="Calendar Spread P/L",
+        xlabel="Stock Price at Near-term Expiration",
     )
-    ax.fill_between(
-        stock_prices, payoff, 0, where=(payoff > 0), alpha=0.3, color="green"
-    )
-    ax.fill_between(stock_prices, payoff, 0, where=(payoff < 0), alpha=0.3, color="red")
-    ax.set_xlabel("Stock Price at Near-term Expiration")
-    ax.set_ylabel("Profit/Loss")
-    ax.set_title(
-        "Calendar Spread Payoff (at near-term expiry)", fontsize=14, fontweight="bold"
-    )
-    ax.legend(loc="best")
-    ax.grid(True, alpha=0.3)
 
-    chart_col, text_col = st.columns([3, 2])
-
-    with chart_col:
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with text_col:
+    with show_chart_beside_text(fig):
         st.markdown("#### Strategy Explanation")
         st.markdown("""
 **Calendar Spread** (Time Spread) involves selling a near-term option and buying a longer-term
@@ -795,8 +703,7 @@ elif strategy == "Time Butterfly":
     stock_prices = np.linspace(strike * 0.7, strike * 1.3, 200)
 
     # Time butterfly approximation at mid-term expiry
-    remaining_time_far = 30 / 365
-    far_value = black_scholes_call(stock_prices, strike, remaining_time_far, 0.05, iv)
+    far_value = black_scholes_call(stock_prices, strike, REMAINING_FAR_YEARS, RATE, iv)
 
     # Near and mid are at expiry (intrinsic only)
     near_and_mid_payoff = strategy_payoff(
@@ -805,33 +712,19 @@ elif strategy == "Time Butterfly":
 
     payoff = near_and_mid_payoff + far_value - net_debit
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(stock_prices, payoff, "b-", linewidth=2, label="Time Butterfly P/L")
-    ax.axhline(y=0, color="black", linestyle="-", linewidth=0.5)
-    ax.axvline(
-        x=strike,
-        color="red",
-        linestyle="--",
-        linewidth=1,
-        label=f"Strike: {strike:.0f}",
+    markers = [
+        Marker(strike, f"Strike: {strike:.0f}"),
+    ]
+    fig = plot_payoff(
+        stock_prices,
+        payoff,
+        markers,
+        title="Time Butterfly Payoff",
+        line_label="Time Butterfly P/L",
+        xlabel="Stock Price at Mid-term Expiration",
     )
-    ax.fill_between(
-        stock_prices, payoff, 0, where=(payoff > 0), alpha=0.3, color="green"
-    )
-    ax.fill_between(stock_prices, payoff, 0, where=(payoff < 0), alpha=0.3, color="red")
-    ax.set_xlabel("Stock Price at Mid-term Expiration")
-    ax.set_ylabel("Profit/Loss")
-    ax.set_title("Time Butterfly Payoff", fontsize=14, fontweight="bold")
-    ax.legend(loc="best")
-    ax.grid(True, alpha=0.3)
 
-    chart_col, text_col = st.columns([3, 2])
-
-    with chart_col:
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with text_col:
+    with show_chart_beside_text(fig):
         st.markdown("#### Strategy Explanation")
         st.markdown("""
 **Time Butterfly** combines calendar spreads using three expiration dates at the same strike.
@@ -881,45 +774,26 @@ elif strategy == "Diagonal Spreads":
     near_payoff = strategy_payoff(stock_prices, [OptionLeg("call", near_strike, -1)])
 
     # Far-term option still has time value
-    remaining_time = 30 / 365
-    far_value = black_scholes_call(stock_prices, far_strike, remaining_time, 0.05, iv)
+    far_value = black_scholes_call(
+        stock_prices, far_strike, REMAINING_FAR_YEARS, RATE, iv
+    )
 
     payoff = near_payoff + far_value - net_debit
 
-    fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(stock_prices, payoff, "b-", linewidth=2, label="Diagonal Spread P/L")
-    ax.axhline(y=0, color="black", linestyle="-", linewidth=0.5)
-    ax.axvline(
-        x=near_strike,
-        color="orange",
-        linestyle="--",
-        linewidth=1,
-        label=f"Near Strike: {near_strike:.0f}",
+    markers = [
+        Marker(near_strike, f"Near Strike: {near_strike:.0f}", colour="orange"),
+        Marker(far_strike, f"Far Strike: {far_strike:.0f}", colour="blue"),
+    ]
+    fig = plot_payoff(
+        stock_prices,
+        payoff,
+        markers,
+        title="Diagonal Spread Payoff",
+        line_label="Diagonal Spread P/L",
+        xlabel="Stock Price at Near-term Expiration",
     )
-    ax.axvline(
-        x=far_strike,
-        color="blue",
-        linestyle="--",
-        linewidth=1,
-        label=f"Far Strike: {far_strike:.0f}",
-    )
-    ax.fill_between(
-        stock_prices, payoff, 0, where=(payoff > 0), alpha=0.3, color="green"
-    )
-    ax.fill_between(stock_prices, payoff, 0, where=(payoff < 0), alpha=0.3, color="red")
-    ax.set_xlabel("Stock Price at Near-term Expiration")
-    ax.set_ylabel("Profit/Loss")
-    ax.set_title("Diagonal Spread Payoff", fontsize=14, fontweight="bold")
-    ax.legend(loc="best")
-    ax.grid(True, alpha=0.3)
 
-    chart_col, text_col = st.columns([3, 2])
-
-    with chart_col:
-        st.pyplot(fig)
-        plt.close(fig)
-
-    with text_col:
+    with show_chart_beside_text(fig):
         st.markdown("#### Strategy Explanation")
         st.markdown("""
 **Diagonal Spread** combines elements of vertical and calendar spreads by using different

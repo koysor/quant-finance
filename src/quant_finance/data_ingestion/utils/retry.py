@@ -2,10 +2,13 @@
 Retry logic with exponential backoff for handling transient failures.
 """
 
-import time
 import logging
-from typing import Callable, Any, Type, Tuple
+import time
+from collections.abc import Callable
 from functools import wraps
+from typing import Any
+
+from ..exceptions import FetchError, NoDataError, ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -69,23 +72,12 @@ class ExponentialBackoffRetry:
             Network errors and server errors (5xx) are retried.
             Client errors (4xx except rate limits) are not retried.
         """
-        from ..exceptions import (
-            RateLimitError,
-            NoDataError,
-            ValidationError,
-            FetchError,
-        )
-
         # Don't retry validation errors or empty responses (which include
         # unknown symbols): asking again gives the same answer
         if isinstance(exception, (ValidationError, NoDataError)):
             return False
 
-        # Always retry rate limit errors (with backoff)
-        if isinstance(exception, RateLimitError):
-            return True
-
-        # Retry fetch errors and network-related exceptions
+        # Retry fetch errors, which include rate limit errors
         if isinstance(exception, FetchError):
             return True
 
@@ -126,7 +118,9 @@ class ExponentialBackoffRetry:
         delay = self.base_delay * (self.exponential_base**attempt)
         return min(delay, self.max_delay)
 
-    def execute(self, func: Callable, *args, **kwargs) -> Any:
+    def execute[**P, R](
+        self, func: Callable[P, R], *args: P.args, **kwargs: P.kwargs
+    ) -> R:
         """Execute function with retry logic.
 
         Args:
@@ -144,9 +138,8 @@ class ExponentialBackoffRetry:
             >>> retry = ExponentialBackoffRetry(max_retries=3)
             >>> result = retry.execute(api.fetch_data, symbol="AAPL")
         """
-        last_exception = None
-
-        for attempt in range(self.max_retries + 1):
+        attempt = 0
+        while True:
             try:
                 # Execute the function
                 result = func(*args, **kwargs)
@@ -158,8 +151,6 @@ class ExponentialBackoffRetry:
                 return result
 
             except Exception as e:
-                last_exception = e
-
                 # Check if we should retry
                 if attempt < self.max_retries and self.should_retry(e):
                     delay = self.calculate_delay(attempt)
@@ -168,6 +159,7 @@ class ExponentialBackoffRetry:
                         f"Retrying in {delay:.2f}s..."
                     )
                     time.sleep(delay)
+                    attempt += 1
                 else:
                     # Last attempt or non-retryable error
                     if attempt < self.max_retries:
@@ -179,11 +171,7 @@ class ExponentialBackoffRetry:
                         )
                     raise
 
-        # Should never reach here, but just in case
-        if last_exception:
-            raise last_exception
-
-    def __call__(self, func: Callable) -> Callable:
+    def __call__[**P, R](self, func: Callable[P, R]) -> Callable[P, R]:
         """Decorator for retrying functions.
 
         Args:
@@ -201,7 +189,7 @@ class ExponentialBackoffRetry:
         """
 
         @wraps(func)
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
             return self.execute(func, *args, **kwargs)
 
         return wrapper
@@ -219,7 +207,7 @@ class ExponentialBackoffRetry:
 class _TypedRetry(ExponentialBackoffRetry):
     """Backoff retry that retries only the given exception types."""
 
-    def __init__(self, exceptions: Tuple[Type[Exception], ...], **kwargs: Any) -> None:
+    def __init__(self, exceptions: tuple[type[Exception], ...], **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.exceptions = exceptions
 
@@ -230,8 +218,8 @@ class _TypedRetry(ExponentialBackoffRetry):
 def retry_on_exception(
     max_retries: int = 3,
     base_delay: float = 1.0,
-    exceptions: Tuple[Type[Exception], ...] = (Exception,),
-):
+    exceptions: tuple[type[Exception], ...] = (Exception,),
+) -> ExponentialBackoffRetry:
     """Decorator for retrying on specific exceptions.
 
     Simpler alternative to ExponentialBackoffRetry for quick use. Only
@@ -251,15 +239,5 @@ def retry_on_exception(
         ... def fetch_stock_data(symbol):
         ...     return yf.download(symbol)
     """
-    retry_strategy = _TypedRetry(
-        exceptions, max_retries=max_retries, base_delay=base_delay
-    )
-
-    def decorator(func: Callable) -> Callable:
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            return retry_strategy.execute(func, *args, **kwargs)
-
-        return wrapper
-
-    return decorator
+    # A retry strategy is itself a decorator (see its __call__)
+    return _TypedRetry(exceptions, max_retries=max_retries, base_delay=base_delay)

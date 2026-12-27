@@ -5,15 +5,16 @@ Provides methods for fetching historical stock prices, OHLCV data,
 and stock information.
 """
 
-from typing import Any, Dict, List, Optional
+import logging
+from typing import Any
+
 import pandas as pd
 import yfinance as yf
-import logging
 
 from ..base.fetcher import CACHE_KEY_VERSION, BaseFetcher, window_is_closed
 from ..config import DataIngestionConfig
-from ..utils.validators import DataValidator
 from ..exceptions import NoDataError, ValidationError
+from ..utils.validators import DataValidator
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,7 @@ class EquityFetcher(BaseFetcher):
         >>> print(df.head())
     """
 
-    def __init__(self, config: Optional[DataIngestionConfig] = None):
+    def __init__(self, config: DataIngestionConfig | None = None):
         """Initialize equity fetcher.
 
         Args:
@@ -103,7 +104,7 @@ class EquityFetcher(BaseFetcher):
         start_date: str,
         end_date: str,
         interval: str = "1d",
-        **kwargs,
+        **kwargs: Any,
     ) -> str:
         """Build cache key for equity data.
 
@@ -125,7 +126,7 @@ class EquityFetcher(BaseFetcher):
             f"{interval}:{adjust}"
         )
 
-    def _ttl_seconds(self, end_date: Optional[str] = None, **kwargs: Any) -> int:
+    def _ttl_seconds(self, end_date: str | None = None, **kwargs: Any) -> int:
         """Cache recent data briefly and finished date ranges for longer.
 
         Unadjusted prices over a range that has ended no longer change.
@@ -144,8 +145,8 @@ class EquityFetcher(BaseFetcher):
         start_date: str,
         end_date: str,
         interval: str = "1d",
-        **kwargs,
-    ) -> dict:
+        **kwargs: Any,
+    ) -> dict[str, Any]:
         """Get metadata for caching.
 
         Args:
@@ -220,12 +221,12 @@ class EquityFetcher(BaseFetcher):
 
     def fetch_multiple(
         self,
-        symbols: List[str],
+        symbols: list[str],
         start_date: str,
         end_date: str,
         interval: str = "1d",
         use_cache: bool = True,
-    ) -> Dict[str, pd.DataFrame]:
+    ) -> dict[str, pd.DataFrame]:
         """Fetch data for multiple symbols.
 
         Args:
@@ -268,7 +269,7 @@ class EquityFetcher(BaseFetcher):
 
         return result
 
-    def fetch_realtime_quote(self, symbol: str) -> Dict[str, Any]:
+    def fetch_realtime_quote(self, symbol: str) -> dict[str, Any]:
         """Fetch current real-time quote for a symbol.
 
         Args:
@@ -299,7 +300,7 @@ class EquityFetcher(BaseFetcher):
             "currency": info.get("currency"),
         }
 
-    def get_info(self, symbol: str) -> Dict[str, Any]:
+    def get_info(self, symbol: str) -> dict[str, Any]:
         """Get detailed information about a stock.
 
         Args:
@@ -317,5 +318,5 @@ class EquityFetcher(BaseFetcher):
         Raises:
             FetchError: If fetching fails (not cached, but rate limited and retried)
         """
-        info: Dict[str, Any] = self._call_with_retry(lambda: yf.Ticker(symbol).info)
+        info: dict[str, Any] = self._call_with_retry(lambda: yf.Ticker(symbol).info)
         return info

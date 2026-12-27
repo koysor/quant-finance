@@ -2,6 +2,8 @@
 
 Common issues and solutions for the Docker/EC2 deployment.
 
+On the host, run the `docker-compose` commands from `~/quant-finance/docker`. Compose names the containers (for example `quant-finance-options-1`), so address each app by its service name. Maths Python is a separate Compose project in `~/maths-python/docker`.
+
 ## Connection Issues
 
 ### "Site can't be reached" / Connection timeout
@@ -44,7 +46,8 @@ Also check that Caddy is running: `docker ps | grep caddy`
 ### Check container status
 
 ```bash
-sudo docker ps -a
+docker-compose -f docker-compose.prod.yml ps
+docker ps -a   # every container on the host, including Maths Python
 ```
 
 | STATUS | Meaning |
@@ -58,23 +61,20 @@ sudo docker ps -a
 
 ```bash
 # Last 50 lines
-sudo docker logs --tail 50 quant-finance
+docker-compose -f docker-compose.prod.yml logs --tail 50 quant-finance
 
 # Follow logs in real-time
-sudo docker logs -f options
-
-# All logs
-sudo docker logs maths-python
+docker-compose -f docker-compose.prod.yml logs -f options
 ```
 
 ### Container won't start
 
 ```bash
 # Check the error
-sudo docker logs <container-name>
+docker-compose -f docker-compose.prod.yml logs options
 
-# Run interactively to debug
-sudo docker run -it --entrypoint /bin/bash maths-python-app
+# Look around inside the image
+docker-compose -f docker-compose.prod.yml run --rm --entrypoint /bin/bash options
 ```
 
 ### "Port already in use" error
@@ -94,7 +94,7 @@ sudo kill <PID>
 
 ```bash
 # Check logs for the crash reason
-sudo docker logs --tail 100 <container-name>
+docker-compose -f docker-compose.prod.yml logs --tail 100 options
 
 # Common causes:
 # - Out of memory (OOM killed)
@@ -102,12 +102,10 @@ sudo docker logs --tail 100 <container-name>
 # - Application error
 ```
 
-### Remove and recreate container
+### Remove and recreate a container
 
 ```bash
-sudo docker stop quant-finance
-sudo docker rm quant-finance
-sudo docker run -d -p 8501:8501 --name quant-finance --restart unless-stopped quant-finance-app
+docker-compose -f docker-compose.prod.yml up -d --force-recreate quant-finance
 ```
 
 ---
@@ -253,7 +251,7 @@ docker-compose -f docker-compose.prod.yml exec -T quant-finance curl -f http://l
 
 ```bash
 # Check application logs
-sudo docker logs -f quant-finance
+docker-compose -f docker-compose.prod.yml logs -f quant-finance
 
 # Common causes:
 # - Missing Python dependencies
@@ -271,7 +269,7 @@ sudo docker logs -f quant-finance
 - Upgrade to t3.small (~$15/month)
 - Or stop unused apps:
   ```bash
-  sudo docker stop fixed-income portfolio
+  docker-compose -f docker-compose.prod.yml stop fixed-income portfolio-management
   ```
 
 ---
@@ -282,28 +280,21 @@ sudo docker logs -f quant-finance
 
 ```bash
 # List running containers
-sudo docker ps
+docker ps
 
-# List all containers (including stopped)
-sudo docker ps -a
-
-# Stop all containers
-sudo docker stop $(sudo docker ps -q)
-
-# Start all containers
-sudo docker start quant-finance options fixed-income portfolio maths-python
-
-# Restart a container
-sudo docker restart quant-finance
+# Stop, start or restart the apps
+docker-compose -f docker-compose.prod.yml stop
+docker-compose -f docker-compose.prod.yml start
+docker-compose -f docker-compose.prod.yml restart quant-finance
 
 # Remove all stopped containers
-sudo docker container prune
+docker container prune
 
 # Remove all unused images
-sudo docker image prune -a
+docker image prune -a
 
 # Check disk usage
-sudo docker system df
+docker system df
 ```
 
 ### System
@@ -325,14 +316,11 @@ sudo lsof -i :8501
 ### Logs
 
 ```bash
-# Docker logs
-sudo docker logs <container-name>
+# Container logs
+docker-compose -f docker-compose.prod.yml logs --tail 100 <service-name>
 
 # System logs
 sudo journalctl -u docker
-
-# Last 100 lines
-sudo docker logs --tail 100 <container-name>
 ```
 
 ---
@@ -354,12 +342,11 @@ cd ~/quant-finance
 git pull
 docker volume create caddy_data 2>/dev/null || true
 cd docker
-docker pull ghcr.io/koysor/quant-finance/base:latest
 docker pull ghcr.io/koysor/quant-finance/quant-finance:latest
 docker pull ghcr.io/koysor/quant-finance/options:latest
 docker pull ghcr.io/koysor/quant-finance/fixed-income:latest
 docker pull ghcr.io/koysor/quant-finance/portfolio-management:latest
-docker pull ghcr.io/koysor/maths-python/maths-python:latest
+docker pull ghcr.io/koysor/maths-python:latest
 docker pull caddy:2-alpine
 docker-compose -f docker-compose.prod.yml up -d
 ```
@@ -368,7 +355,7 @@ docker-compose -f docker-compose.prod.yml up -d
 
 ## Getting Help
 
-1. Check container logs first: `sudo docker logs <container-name>`
+1. Check container logs first: `docker-compose -f docker-compose.prod.yml logs <service-name>`
 2. Check AWS EC2 console for instance status
 3. Check GitHub Actions for CI/CD errors
 4. Verify security group rules allow traffic
