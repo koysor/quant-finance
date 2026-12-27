@@ -36,6 +36,8 @@ The sources cited on each page, together.
 
 ## Rates
 
+- Anderson, N. and Sleath, J. (2001). *New estimates of the UK real and nominal yield curves*. Bank of England Working Paper No. 126.
+- Bank of England. *Yield curves*. UK nominal gilt spot curve data.
 - Board of Governors of the Federal Reserve System. *Selected Interest Rates (Daily) – H.15*.
 - Estrella, A. and Mishkin, F. S. (1998). Predicting U.S. recessions: financial variables as leading indicators. *Review of Economics and Statistics*, 80(1), 45–61.
 - US Department of the Treasury. *Treasury Yield Curve Methodology*.

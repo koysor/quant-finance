@@ -16,7 +16,7 @@ A par yield is not the rate for discounting a single cash flow at that maturity.
 1 = \frac{y(T)}{2}\sum_{k=1}^{2T} P\!\left(\tfrac{k}{2}\right) + P(T).
 \]
 
-Bootstrapping solves this one maturity at a time for \(P(T)\). The module does not do that yet, so use the par yields to describe the curve, not to price cash flows.
+Bootstrapping solves this one maturity at a time for \(P(T)\): see [zero curves](curve.md). This module only supplies the par yields.
 
 ## Spreads
 

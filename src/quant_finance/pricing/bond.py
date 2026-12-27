@@ -357,6 +357,24 @@ def cash_flows(
     return [(d, float(a)) for d, a in zip(schedule.dates, schedule.amounts)]
 
 
+def cash_flow_times(
+    bond: FixedRateBond,
+    settlement: date,
+    holidays: Collection[date] | None = None,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Time in years to each payment in cash_flows, and its amount per 100.
+
+    Time is counted in coupon periods on the same actual/actual basis as the
+    yield formulae, then divided by the coupon frequency.
+
+    Raises:
+        ValueError: As for cash_flows
+    """
+    schedule = _schedule(bond, settlement, holidays)
+    times = (schedule.periods + schedule.stub) / bond.frequency
+    return times, schedule.amounts
+
+
 def accrued_interest(
     bond: FixedRateBond,
     settlement: date,

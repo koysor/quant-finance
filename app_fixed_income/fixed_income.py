@@ -14,6 +14,8 @@ st.write(
 st.markdown(
     "- **Bond Calculator:** price a UK gilt or US Treasury bond from its yield, or "
     "the reverse, with accrued interest, DV01, duration and convexity.\n"
+    "- **Curves and Spreads:** the gilt and Treasury zero curves, and a corporate "
+    "bond's G-spread, Z-spread and spread DV01 against them.\n"
     "- **Treasury Yield Curve:** today's par yield curve from 1 month to 30 years, how "
     "it compares with earlier dates, what its shape says about expected interest "
     "rates, and the 10Y–2Y and 10Y–3M spreads over time."
