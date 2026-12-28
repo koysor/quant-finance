@@ -121,6 +121,7 @@ These notebooks run entirely in your browser using WebAssembly (no server requir
 * Distributions: Normal vs Lognormal ([view](https://koysor.github.io/quant-finance/distributions_normal_vs_lognormal.html) · [edit code](https://koysor.github.io/quant-finance/distributions_normal_vs_lognormal-edit.html))
 * Risk-Neutral Pricing ([view](https://koysor.github.io/quant-finance/risk_neutral_pricing.html) · [edit code](https://koysor.github.io/quant-finance/risk_neutral_pricing-edit.html))
 * Simulate Geometric Brownian Motion Paths ([view](https://koysor.github.io/quant-finance/simulate_geometric_brownian_motion_paths.html) · [edit code](https://koysor.github.io/quant-finance/simulate_geometric_brownian_motion_paths-edit.html))
+* Trinomial Walk ([view](https://koysor.github.io/quant-finance/trinomial_walk.html) · [edit code](https://koysor.github.io/quant-finance/trinomial_walk-edit.html))
 
 Notebooks that fetch live market data can't run in the browser, so they are in `notebooks/local/`. Run one with:
 
