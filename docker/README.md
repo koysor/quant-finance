@@ -201,12 +201,12 @@ By building on GitHub's runners (which have 7GB RAM and fast CPUs) and pushing t
 ### Image Tags
 
 Each image is tagged with:
-- `latest` - Updated on every push to the `main` branch
+- `latest` - Updated by every deploy from the `main` branch
 - `<sha>` - Git commit SHA for traceability (e.g., `b9a30ea`)
 
 ## CI/CD with GitHub Actions
 
-Automatic deployment on every push to `main`.
+Automatic deployment on a push to `main`, unless it changes only notebooks, the library docs or Markdown.
 
 ### Setup
 

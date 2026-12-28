@@ -22,10 +22,13 @@ Code Push → Code Quality + Tests → Build Images → Push to GHCR → Deploy 
 on:
   push:
     branches: [main]
+    paths-ignore: ["notebooks/**", "docs/**", "zensical.toml", "scripts/build_docs.sh", "**.md"]
   pull_request:
     branches: [main]
   workflow_dispatch:
 ```
+
+A push that changes only ignored files does not run the workflow, because none of them reach the images or the host. Pull requests always run it, and `workflow_dispatch` deploys by hand.
 
 | Trigger | When | What happens |
 |---------|------|--------------|

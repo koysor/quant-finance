@@ -3,6 +3,19 @@ name: Deploy notebooks and docs to GitHub Pages
 on:
   push:
     branches: [main]
+    # Only what the published site is built from: the notebooks, and the library
+    # docs (whose API pages come from the docstrings in src/)
+    paths:
+      - "notebooks/**"
+      - "!notebooks/README.md"
+      - "!notebooks/local/**"
+      - "docs/**"
+      - "src/**"
+      - "zensical.toml"
+      - "scripts/build_docs.sh"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/deploy-marimo.yml"
   workflow_dispatch:
 
 permissions:
