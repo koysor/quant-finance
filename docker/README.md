@@ -206,7 +206,7 @@ Each image is tagged with:
 
 ## CI/CD with GitHub Actions
 
-Automatic deployment on a push to `main`, unless it changes only notebooks, the library docs or Markdown.
+Automatic deployment on a push to `main`, unless it changes only notebooks, the library docs, tests or Markdown.
 
 ### Setup
 

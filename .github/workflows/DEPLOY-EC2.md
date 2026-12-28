@@ -22,7 +22,7 @@ Code Push → Code Quality + Tests → Build Images → Push to GHCR → Deploy 
 on:
   push:
     branches: [main]
-    paths-ignore: ["notebooks/**", "docs/**", "zensical.toml", "scripts/build_docs.sh", "**.md"]
+    paths-ignore: ["notebooks/**", "docs/**", "tests/**", "zensical.toml", "scripts/build_docs.sh", "**.md"]
   pull_request:
     branches: [main]
   workflow_dispatch:

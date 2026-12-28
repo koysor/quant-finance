@@ -111,7 +111,7 @@ docker compose -f docker/docker-compose.yml up --build
 - **GitHub Actions** workflows:
   - `code-quality.yml` - Validates ruff formatting, ruff linting and mypy types, and builds the docs with `scripts/build_docs.sh`, on push/PR
   - `tests.yml` - Runs pytest with coverage (the build fails below 70%); called by `deploy-ec2.yml`
-  - `deploy-ec2.yml` - On push/PR, runs `tests.yml`, then builds Docker images and (not for PRs) deploys to EC2; a failing test stops the build and deploy. A push to `main` that changes only notebooks, the library docs (`docs/`, `zensical.toml`, `scripts/build_docs.sh`) or Markdown is not deployed
+  - `deploy-ec2.yml` - On push/PR, runs `tests.yml`, then builds Docker images and (not for PRs) deploys to EC2; a failing test stops the build and deploy. A push to `main` that changes only notebooks, the library docs (`docs/`, `zensical.toml`, `scripts/build_docs.sh`), tests or Markdown is not deployed
   - `deploy-marimo.yml` - Exports marimo notebooks to WASM, builds the library docs into `/docs/`, and deploys both to GitHub Pages. On a push to `main` it runs only when the notebooks, `docs/`, `src/`, the docs or dependency files, or the workflow change
   - `ec2-disk-report.yml` - Manual only: read-only disk usage report for the EC2 host (filesystems, Docker, journal, largest directories)
   - `ec2-disk-cleanup.yml` - Manual only: trims the systemd journal and caps it at 100M, clears the dnf cache, and removes unused Docker volumes except `caddy_data`
