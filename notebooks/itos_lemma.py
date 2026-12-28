@@ -382,9 +382,9 @@ def _(mo):
     - The squared changes of Brownian motion add up to the time elapsed:
       $(dW)^2 = dt$.
     - So a second-order term survives:
-      $dF = \left( \frac{\partial F}{\partial t}
-      + \frac{1}{2} \frac{\partial^2 F}{\partial W^2} \right) dt
-      + \frac{\partial F}{\partial W} dW$.
+      $dF = \left( \frac{\partial F}{\partial t} +
+      \frac{1}{2} \frac{\partial^2 F}{\partial W^2} \right) dt +
+      \frac{\partial F}{\partial W} dW$.
     - The extra term is there whenever $F$ is curved in $W$.
     - A function with no drift is a candidate **martingale**, the subject of the
       *Martingales* notebook.
