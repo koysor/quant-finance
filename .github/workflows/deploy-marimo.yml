@@ -64,6 +64,15 @@ jobs:
           <body>
             <h1>Quant Finance Notebooks</h1>
             <p><a href="docs/">Library documentation</a>: the maths and the API of quant_finance</p>
+            <h2>Live apps</h2>
+            <ul>
+              <li><a href="https://koysor.duckdns.org/quant/">Quantitative Finance</a>: Black-Scholes, the Greeks, binomial trees and simulation</li>
+              <li><a href="https://koysor.duckdns.org/options/">Options</a>: payoffs, put-call parity, the binomial model and volatility spreads</li>
+              <li><a href="https://koysor.duckdns.org/fixed-income/">Fixed Income</a>: bond calculator, zero curves and credit spreads</li>
+              <li><a href="https://koysor.duckdns.org/portfolio/">Portfolio Management</a>: modern portfolio theory and the CAPM</li>
+            </ul>
+            <h2>Notebooks</h2>
+            <p>These run in your browser, with no server.</p>
             <ul>
           EOF
           for notebook in notebooks/*.py; do
@@ -73,6 +82,7 @@ jobs:
           done
           cat >> _site/index.html << 'EOF'
             </ul>
+            <p><a href="https://github.com/koysor/quant-finance">Source code on GitHub</a></p>
           </body>
           </html>
           EOF
