@@ -3,6 +3,13 @@ name: Deploy to EC2
 on:
   push:
     branches: [main]
+    # None of these reach the images or the host.  Pull requests still run every check.
+    paths-ignore:
+      - "notebooks/**"
+      - "docs/**"
+      - "zensical.toml"
+      - "scripts/build_docs.sh"
+      - "**.md"
   pull_request:
     branches: [main]
   workflow_dispatch:
