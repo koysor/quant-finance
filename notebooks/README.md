@@ -10,6 +10,8 @@ Each notebook is published in two versions from the same source file. **View** i
 | Bond Price and Yield | [View](https://koysor.github.io/quant-finance/bond_price_and_yield.html) | [Edit code](https://koysor.github.io/quant-finance/bond_price_and_yield-edit.html) |
 | Zero Curves and Credit Spreads | [View](https://koysor.github.io/quant-finance/curve_and_spreads.html) | [Edit code](https://koysor.github.io/quant-finance/curve_and_spreads-edit.html) |
 | Distributions: Normal vs Lognormal | [View](https://koysor.github.io/quant-finance/distributions_normal_vs_lognormal.html) | [Edit code](https://koysor.github.io/quant-finance/distributions_normal_vs_lognormal-edit.html) |
+| Itô's Lemma | [View](https://koysor.github.io/quant-finance/itos_lemma.html) | [Edit code](https://koysor.github.io/quant-finance/itos_lemma-edit.html) |
+| Martingales | [View](https://koysor.github.io/quant-finance/martingales.html) | [Edit code](https://koysor.github.io/quant-finance/martingales-edit.html) |
 | Risk-Neutral Pricing | [View](https://koysor.github.io/quant-finance/risk_neutral_pricing.html) | [Edit code](https://koysor.github.io/quant-finance/risk_neutral_pricing-edit.html) |
 | Simulate Geometric Brownian Motion Paths | [View](https://koysor.github.io/quant-finance/simulate_geometric_brownian_motion_paths.html) | [Edit code](https://koysor.github.io/quant-finance/simulate_geometric_brownian_motion_paths-edit.html) |
 | Trinomial Walk | [View](https://koysor.github.io/quant-finance/trinomial_walk.html) | [Edit code](https://koysor.github.io/quant-finance/trinomial_walk-edit.html) |
