@@ -4,7 +4,12 @@ import numpy as np
 import pytest
 
 from quant_finance.pricing.black_scholes import black_scholes_call, black_scholes_put
-from quant_finance.pricing.parity import implied_call, implied_put, parity_difference
+from quant_finance.pricing.parity import (
+    implied_call,
+    implied_put,
+    parity_difference,
+    present_value,
+)
 
 S, K, T, R, SIGMA = 105.0, 100.0, 0.75, 0.04, 0.3
 CALL = black_scholes_call(S, K, T, R, SIGMA)
@@ -61,3 +66,7 @@ class TestDividendYield:
     def test_implied_prices_are_consistent_with_each_other(self):
         call = implied_call(PUT, S, K, T, R, q=0.03)
         assert implied_put(call, S, K, T, R, q=0.03) == pytest.approx(PUT)
+
+    def test_present_value_discounts_continuously(self):
+        # 100 discounted at 5% for 2 years is 100 * exp(-0.1)
+        assert present_value(100.0, 0.05, 2.0) == pytest.approx(90.48374180359595)

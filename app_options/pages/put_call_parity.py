@@ -3,7 +3,12 @@ import numpy as np
 import streamlit as st
 
 from quant_finance.pricing.black_scholes import black_scholes_call, black_scholes_put
-from quant_finance.pricing.parity import implied_call, implied_put, parity_difference
+from quant_finance.pricing.parity import (
+    implied_call,
+    implied_put,
+    parity_difference,
+    present_value,
+)
 
 st.set_page_config(page_title="Put-Call Parity", page_icon="📈", layout="wide")
 st.header("Put-Call Parity")
@@ -252,7 +257,7 @@ def show_arbitrage_calculator() -> None:
             key="t_arb",
         )
 
-    PV_K = K_arb * np.exp(-r_arb * T_arb)
+    PV_K = present_value(K_arb, r_arb, T_arb)
     left_side = C_market + PV_K  # Portfolio A value
     right_side = P_market + S0_arb  # Portfolio B value
     difference = parity_difference(C_market, P_market, S0_arb, K_arb, T_arb, r_arb)
@@ -499,7 +504,7 @@ def show_values_before_expiry() -> None:
 
     call_values = black_scholes_call(S_range, K_pre, T_pre, r_pre, sigma_pre)
     put_values = black_scholes_put(S_range, K_pre, T_pre, r_pre, sigma_pre)
-    PV_K_pre = K_pre * np.exp(-r_pre * T_pre)
+    PV_K_pre = present_value(K_pre, r_pre, T_pre)
 
     portfolio_A_pre = call_values + PV_K_pre
     portfolio_B_pre = put_values + S_range
@@ -719,8 +724,8 @@ def show_dividend_adjustment() -> None:
             / 100
         )
 
-    PV_K_div = K_div * np.exp(-r_div * T_div)
-    S_adj = S0_div * np.exp(-q_div * T_div)
+    PV_K_div = present_value(K_div, r_div, T_div)
+    S_adj = present_value(S0_div, q_div, T_div)
     P_implied_div = implied_put(C_div, S0_div, K_div, T_div, r_div, q=q_div)
     P_implied_no_div = implied_put(C_div, S0_div, K_div, T_div, r_div)
 

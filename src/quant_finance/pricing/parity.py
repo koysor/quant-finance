@@ -29,7 +29,7 @@ def parity_difference(
     Returns:
         Difference(s), which are zero when parity holds
     """
-    return np.add(C, _discount(K, r, T)) - np.add(P, _discount(S, q, T))
+    return np.add(C, present_value(K, r, T)) - np.add(P, present_value(S, q, T))
 
 
 def implied_call(
@@ -55,7 +55,7 @@ def implied_call(
     Returns:
         Implied call price(s)
     """
-    return np.add(P, _discount(S, q, T)) - _discount(K, r, T)
+    return np.add(P, present_value(S, q, T)) - present_value(K, r, T)
 
 
 def implied_put(
@@ -81,9 +81,25 @@ def implied_put(
     Returns:
         Implied put price(s)
     """
-    return np.add(C, _discount(K, r, T)) - _discount(S, q, T)
+    return np.add(C, present_value(K, r, T)) - present_value(S, q, T)
 
 
-def _discount(value: ArrayLike, rate: ArrayLike, T: ArrayLike) -> NDArray[np.float64]:
-    """Discount a value at a continuously compounded rate."""
+def present_value(
+    value: ArrayLike, rate: ArrayLike, T: ArrayLike
+) -> NDArray[np.float64]:
+    """Discount a value at a continuously compounded rate.
+
+    present value = value * exp(-rate * T)
+
+    With the dividend yield as the rate and the stock price as the value, this
+    is the dividend-adjusted stock price.
+
+    Args:
+        value: Amount(s) to discount, in any currency
+        rate: Continuously compounded annual rate(s), as decimals
+        T: Time(s) in years
+
+    Returns:
+        Present value(s), in the currency of value
+    """
     return np.asarray(value, dtype=np.float64) * np.exp(-np.multiply(rate, T))

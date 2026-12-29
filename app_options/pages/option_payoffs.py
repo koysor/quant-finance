@@ -1,3 +1,6 @@
+from collections.abc import Callable
+from dataclasses import dataclass
+
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
@@ -12,6 +15,53 @@ from quant_finance.options.payoffs import (
 )
 
 st.set_page_config(page_title="Option Payoffs", page_icon="📈", layout="wide")
+
+
+@dataclass(frozen=True)
+class Position:
+    """What differs between the four single-option positions.
+
+    In max_loss and max_profit, {limit} stands for the strike less the premium.
+    """
+
+    payoff: Callable[[np.ndarray, float, float], np.ndarray]
+    break_even: Callable[[float, float], float]
+    formula: str
+    max_loss: str
+    max_profit: str
+
+
+POSITIONS = {
+    "Long Call": Position(
+        payoff=long_call_payoff,
+        break_even=call_break_even,
+        formula=r"\text{Profit} = \max(S_T - K, 0) - \text{Premium}",
+        max_loss="Premium paid (limited)",
+        max_profit="Unlimited",
+    ),
+    "Short Call": Position(
+        payoff=short_call_payoff,
+        break_even=call_break_even,
+        formula=r"\text{Profit} = \text{Premium} - \max(S_T - K, 0)",
+        max_loss="Unlimited",
+        max_profit="Premium received (limited)",
+    ),
+    "Long Put": Position(
+        payoff=long_put_payoff,
+        break_even=put_break_even,
+        formula=r"\text{Profit} = \max(K - S_T, 0) - \text{Premium}",
+        max_loss="Premium paid (limited)",
+        max_profit="£{limit:.2f} (if stock goes to £0)",
+    ),
+    "Short Put": Position(
+        payoff=short_put_payoff,
+        break_even=put_break_even,
+        formula=r"\text{Profit} = \text{Premium} - \max(K - S_T, 0)",
+        max_loss="£{limit:.2f} (if stock goes to £0)",
+        max_profit="Premium received (limited)",
+    ),
+}
+
 st.header("Option Payoffs")
 
 st.write(
@@ -22,7 +72,7 @@ st.write(
 
 option_position_type = st.selectbox(
     "Select Option Position Type",
-    ["Long Call", "Short Call", "Long Put", "Short Put"],
+    list(POSITIONS),
     index=0,
     help="Select the type of option position to visualise the payoff.",
 )
@@ -50,19 +100,9 @@ stock_prices = np.linspace(
     max(0, strike_price - price_range), strike_price + price_range, 200
 )
 
-# Calculate payoff based on position type
-if option_position_type == "Long Call":
-    payoff = long_call_payoff(stock_prices, strike_price, premium)
-    break_even = call_break_even(strike_price, premium)
-elif option_position_type == "Short Call":
-    payoff = short_call_payoff(stock_prices, strike_price, premium)
-    break_even = call_break_even(strike_price, premium)
-elif option_position_type == "Long Put":
-    payoff = long_put_payoff(stock_prices, strike_price, premium)
-    break_even = put_break_even(strike_price, premium)
-else:  # Short Put
-    payoff = short_put_payoff(stock_prices, strike_price, premium)
-    break_even = put_break_even(strike_price, premium)
+position = POSITIONS[option_position_type]
+payoff = position.payoff(stock_prices, strike_price, premium)
+break_even = position.break_even(strike_price, premium)
 
 # Create the matplotlib figure
 fig, ax = plt.subplots(figsize=(10, 6))
@@ -123,26 +163,10 @@ with col_chart:
 with col_text:
     st.markdown("#### Profit at Expiry")
 
-    if option_position_type == "Long Call":
-        st.latex(r"\text{Profit} = \max(S_T - K, 0) - \text{Premium}")
-        st.markdown("**Max Loss:** Premium paid (limited)")
-        st.markdown("**Max Profit:** Unlimited")
-    elif option_position_type == "Short Call":
-        st.latex(r"\text{Profit} = \text{Premium} - \max(S_T - K, 0)")
-        st.markdown("**Max Loss:** Unlimited")
-        st.markdown("**Max Profit:** Premium received (limited)")
-    elif option_position_type == "Long Put":
-        st.latex(r"\text{Profit} = \max(K - S_T, 0) - \text{Premium}")
-        st.markdown("**Max Loss:** Premium paid (limited)")
-        st.markdown(
-            f"**Max Profit:** £{strike_price - premium:.2f} (if stock goes to £0)"
-        )
-    else:  # Short Put
-        st.latex(r"\text{Profit} = \text{Premium} - \max(K - S_T, 0)")
-        st.markdown(
-            f"**Max Loss:** £{strike_price - premium:.2f} (if stock goes to £0)"
-        )
-        st.markdown("**Max Profit:** Premium received (limited)")
+    st.latex(position.formula)
+    limit = strike_price - premium
+    st.markdown(f"**Max Loss:** {position.max_loss.format(limit=limit)}")
+    st.markdown(f"**Max Profit:** {position.max_profit.format(limit=limit)}")
 
     st.markdown(f"""
 Where:

@@ -65,13 +65,17 @@ st.divider()
 # --- Simulation functions ---
 
 
-def compute_bounds(t):
-    # Theoretical ±1σ and ±2σ envelopes: Std[W(t)] = √t
+def compute_bounds(t: np.ndarray) -> np.ndarray:
+    """Theoretical one standard deviation envelope of W(t)."""
+    # Std[W(t)] = √t, so the ±1σ and ±2σ envelopes are multiples of this
     std_bounds = np.sqrt(t)
     return std_bounds
 
 
-def compute_convergence(W, T):
+def compute_convergence(
+    W: np.ndarray, T: float
+) -> tuple[np.ndarray, float, float, float]:
+    """W(T) on each path, with its sample mean and standard deviation and √T."""
     final_values = W[:, -1]  # W(T) across all paths
     empirical_mean = np.mean(final_values)  # → 0
     empirical_std = np.std(final_values)  # → √T
