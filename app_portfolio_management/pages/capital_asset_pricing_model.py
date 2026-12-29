@@ -327,7 +327,9 @@ st.write("""
 - The SML shows the required return for any level of systematic risk (beta)
 - The slope of the SML is the market risk premium: $E(R_m) - R_f$
 - Steeper SML = higher reward for taking systematic risk
-- All efficient portfolios should lie on the SML
+- All fairly priced assets and portfolios lie on the SML, efficient or not
+- Efficient portfolios, which mix the market with the risk-free asset, also lie on the
+  Capital Market Line, which plots expected return against total risk ($\\sigma$)
 
 **Practical Applications:**
 - **Cost of equity estimation**: Companies use CAPM to determine required returns for projects

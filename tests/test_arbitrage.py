@@ -64,6 +64,28 @@ def test_price_gap_wider_than_strike_gap():
     assert any("strike gap" in v for v in violations)
 
 
+def test_negative_rates_widen_the_strike_gap_bound():
+    # With r < 0 the 190 and 200 puts may differ by up to 10 exp(-rT) > 10
+    strikes, puts, discount_factor = [190.0, 200.0], [89.0, 99.2], 1.03
+    assert static_arbitrage_violations(strikes, puts, "put")
+    assert not static_arbitrage_violations(
+        strikes, puts, "put", discount_factor=discount_factor
+    )
+
+
+def test_discounting_tightens_the_strike_gap_bound():
+    violations = static_arbitrage_violations(
+        [100.0, 110.0], [12.0, 2.2], discount_factor=0.95
+    )
+    assert "discounted gap of 9.5" in violations[0]
+
+
+@pytest.mark.parametrize("discount_factor", [0.0, -1.0, float("nan")])
+def test_bad_discount_factor_raises(discount_factor):
+    with pytest.raises(ValueError, match="discount_factor"):
+        static_arbitrage_violations([100.0], [5.0], discount_factor=discount_factor)
+
+
 def test_butterfly_with_a_net_credit_is_not_convex():
     # The page's old butterfly inputs could give 12 - 2 * 8 + 2 < 0
     violations = static_arbitrage_violations([90.0, 100.0, 110.0], [12.0, 8.0, 2.0])

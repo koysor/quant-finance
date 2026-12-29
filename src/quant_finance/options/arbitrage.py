@@ -12,6 +12,7 @@ def static_arbitrage_violations(
     prices: ArrayLike,
     option_type: Literal["call", "put"] = "call",
     tol: float = 1e-9,
+    discount_factor: float = 1.0,
 ) -> list[str]:
     """List the static arbitrage conditions broken by same-expiry option prices.
 
@@ -20,9 +21,11 @@ def static_arbitrage_violations(
 
     - Prices are not negative.
     - Calls get cheaper as the strike rises; puts get dearer.
-    - Between two strikes the price changes by no more than the strike gap,
-      |P(K2) - P(K1)| <= K2 - K1 (the bound with discounting is tighter, so a
-      breach of this one is always an arbitrage).
+    - Between two strikes the price changes by no more than the present value
+      of the strike gap, |P(K2) - P(K1)| <= D (K2 - K1), where D is the
+      discount factor to expiry. The default D = 1 is looser than the true
+      bound when rates are positive, so pass D when rates are negative (D > 1)
+      to avoid reporting an arbitrage that is not there.
     - Prices are convex in the strike: the slope between neighbouring strikes
       never falls. Otherwise a butterfly would cost less than nothing.
 
@@ -31,15 +34,19 @@ def static_arbitrage_violations(
         prices: Option prices, one per strike
         option_type: "call" or "put"
         tol: Price tolerance, for example for prices rounded to the penny
+        discount_factor: Value today of 1 paid at expiry, D = exp(-r T)
 
     Returns:
         A description of each violation; empty if the prices are consistent
 
     Raises:
-        ValueError: If strikes and prices differ in length or option_type is unknown
+        ValueError: If strikes and prices differ in length, option_type is unknown
+            or discount_factor is not a positive number
     """
     if option_type not in ("call", "put"):
         raise ValueError(f"option_type must be 'call' or 'put', not {option_type!r}")
+    if not (np.isfinite(discount_factor) and discount_factor > 0):
+        raise ValueError("discount_factor must be a positive number")
     K = np.asarray(strikes, dtype=np.float64).ravel()
     P = np.asarray(prices, dtype=np.float64).ravel()
     if K.shape != P.shape:
@@ -69,10 +76,12 @@ def static_arbitrage_violations(
                 f"The {dear:g} {name} costs more than the {cheap:g} {name}, "
                 f"but its payoff is never higher."
             )
-        if abs(p2 - p1) > k2 - k1 + tol:
+        bound = discount_factor * (k2 - k1)
+        if abs(p2 - p1) > bound + tol:
+            limit = "the strike gap" if discount_factor == 1 else "the discounted gap"
             violations.append(
                 f"The {k1:g} and {k2:g} {name}s differ by {abs(p2 - p1):g}, more "
-                f"than the strike gap of {k2 - k1:g}."
+                f"than {limit} of {bound:g}."
             )
 
     # Convexity: each middle price is at most the straight-line interpolation of

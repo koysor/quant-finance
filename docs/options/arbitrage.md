@@ -8,7 +8,7 @@ For European calls \(C(K)\) on one underlying with one expiry:
 
 1. **Non-negative:** \(C(K) \ge 0\). An option is a right, not an obligation.
 2. **Monotone:** \(C(K_1) \ge C(K_2)\) for \(K_1 < K_2\). The lower-strike call pays at least as much in every state.
-3. **Bounded slope:** \(C(K_1) - C(K_2) \le K_2 - K_1\). The call spread pays at most \(K_2 - K_1\). The tight bound is \(e^{-rT}(K_2 - K_1)\), so the undiscounted bound used here flags only definite arbitrage, whatever the rate.
+3. **Bounded slope:** \(C(K_1) - C(K_2) \le e^{-rT}(K_2 - K_1)\). The call spread pays at most \(K_2 - K_1\), worth at most that today. The check uses a discount factor of 1 unless given `discount_factor`. With \(r \ge 0\) this is looser than the true bound, so it flags only definite arbitrage. With \(r < 0\) the true bound is wider than the strike gap, so pass the discount factor.
 4. **Convex:** the slope between neighbouring strikes never falls:
    \[
    \frac{C(K_2) - C(K_1)}{K_2 - K_1} \le \frac{C(K_3) - C(K_2)}{K_3 - K_2}, \qquad K_1 < K_2 < K_3 .

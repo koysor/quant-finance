@@ -51,8 +51,14 @@ class TestBootstrap:
                 assert curve.par_yield(maturity) == pytest.approx(rate, abs=1e-12)
             else:
                 assert curve.discount_factor(maturity) == pytest.approx(
-                    (1 + rate / 2) ** (-2 * maturity)
+                    1 / (1 + rate * maturity)
                 )
+
+    def test_short_yields_are_simple_interest(self):
+        curve = bootstrap_par_curve({1 / 12: 0.05, 0.25: 0.05})
+        assert curve.discount_factors == pytest.approx(
+            (1 / (1 + 0.05 / 12), 1 / (1 + 0.05 / 4))
+        )
 
     def test_flat_par_curve_is_a_flat_zero_curve(self):
         curve = bootstrap_par_curve({t: 0.05 for t in (0.5, 1, 2, 5, 30)})

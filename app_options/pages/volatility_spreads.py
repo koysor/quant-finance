@@ -243,26 +243,22 @@ def show_strangle() -> None:
         put_premium = premium_input("Put Premium", "put", put_strike)
 
     total_premium = call_premium + put_premium
-    stock_prices = np.linspace(put_strike * 0.5, call_strike * 1.5, 200)
-
-    payoff = strategy_payoff(
-        stock_prices,
-        [OptionLeg("call", call_strike), OptionLeg("put", put_strike)],
-        total_premium,
+    warn_if_unordered([put_strike, call_strike])
+    stock_prices = np.linspace(
+        min(put_strike, call_strike) * 0.5, max(put_strike, call_strike) * 1.5, 200
     )
 
-    break_even_lower = put_strike - total_premium
-    break_even_upper = call_strike + total_premium
+    legs = [OptionLeg("call", call_strike), OptionLeg("put", put_strike)]
+    payoff = strategy_payoff(stock_prices, legs, total_premium)
+    # Read from the payoff, because a put strike above the call strike changes both
+    risk = strategy_risk(legs, total_premium)
 
     markers = [
         Marker(put_strike, f"Put Strike: {put_strike:.0f}"),
         Marker(call_strike, f"Call Strike: {call_strike:.0f}", line_style=":"),
-        Marker(break_even_lower, f"BE Lower: {break_even_lower:.2f}", colour="green"),
-        Marker(
-            break_even_upper,
-            f"BE Upper: {break_even_upper:.2f}",
-            colour="green",
-            line_style=":",
+        *(
+            Marker(price, f"Break-even: {price:.2f}", colour="green")
+            for price in risk.break_evens
         ),
     ]
     fig = plot_payoff(
@@ -287,15 +283,16 @@ direction. The stock needs to move further to profit compared to a straddle.
 - Unlimited profit potential on the upside, substantial on the downside
 
 **Risk:** Maximum loss is the total premium paid, occurring if the stock stays between the two strikes.
+If the put strike is above the call strike (a "guts"), one option always pays, so the loss is smaller:
+the premium less the gap between the strikes.
         """)
 
         st.latex(
             r"\text{Profit} = \max(S_T - K_{call}, 0) + \max(K_{put} - S_T, 0) - \text{Premium}"
         )
-        st.markdown(f"**Max Loss:** £{total_premium:.2f} (total premium paid)")
-        st.markdown(
-            f"**Break-even Points:** £{break_even_lower:.2f} and £{break_even_upper:.2f}"
-        )
+        st.markdown(f"**Max Loss:** {money(risk.max_loss)}")
+        break_evens = " and ".join(f"£{price:.2f}" for price in risk.break_evens)
+        st.markdown(f"**Break-even Points:** {break_evens or 'None'}")
 
     st.info(
         "A straddle uses a call and a put with the same strike; a strangle uses a call and a put with different strikes, both on the same expiry. Straddles cost more but need less movement to profit, while strangles are cheaper but require a bigger move.  "
@@ -848,16 +845,15 @@ st.divider()
 # Common parameters
 col1, col2 = st.columns(2)
 
-with col1:
-    spot_price = st.number_input(
-        "Current Stock Price",
-        min_value=1.0,
-        value=100.0,
-        step=1.0,
-        help="Current price of the underlying stock.",
-    )
-
 if strategy in SAME_EXPIRY:
+    with col1:
+        spot_price = st.number_input(
+            "Current Stock Price",
+            min_value=1.0,
+            value=100.0,
+            step=1.0,
+            help="Current price of the underlying stock.",
+        )
     with col2:
         market_vol = (
             st.slider(

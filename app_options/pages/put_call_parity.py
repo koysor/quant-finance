@@ -351,7 +351,7 @@ def show_synthetic_positions() -> None:
         \text{Synthetic Long Call:} \quad C = P + S_0 - K e^{-rT} \\
         \text{Synthetic Long Put:} \quad P = C + K e^{-rT} - S_0 \\
         \text{Synthetic Long Stock:} \quad S_0 = C - P + K e^{-rT} \\
-        \text{Synthetic Forward:} \quad F_0 = S_0 - K e^{-rT} = C - P
+        \text{Synthetic Forward:} \quad V_0 = S_0 - K e^{-rT} = C - P
         """
         st.code(latex_synthetics, language="latex")
         st.latex(latex_synthetics)
@@ -409,14 +409,15 @@ def show_synthetic_positions() -> None:
             "payoff": "S_T  — identical to holding the stock",
         },
         "Synthetic Forward": {
-            "formula": r"F_0 = C - P",
+            "formula": r"V_0 = C - P",
             "components": [
                 "Buy the call option",
                 "Sell the put option (same strike and expiry)",
             ],
             "use_case": (
                 "Create forward contract exposure using options. The net premium "
-                "(C - P) equals the present value of the forward price minus the strike."
+                "(C - P) is the value today, V_0, of a forward struck at K: the present "
+                "value of the forward price minus the strike."
             ),
             "payoff": "S_T - K  — identical to a long forward at strike K",
         },
