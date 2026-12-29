@@ -1,3 +1,8 @@
+# /// script
+# requires-python = ">=3.14"
+# dependencies = ["marimo", "matplotlib", "numpy", "plotly", "scipy"]
+# ///
+
 import marimo
 
 __generated_with = "0.26.1"
@@ -7,6 +12,7 @@ with app.setup:
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
+    import plotly.graph_objects as go
     from scipy.optimize import brentq
 
 
@@ -196,14 +202,27 @@ def _():
 def _(coupon, dirty_price, periods, y):
     _grid = np.linspace(0.0, 0.10, 101)
     _prices = [dirty_price(coupon, value, periods) for value in _grid]
-    _fig, _ax = plt.subplots(figsize=(10, 4))
-    _ax.plot(_grid * 100, _prices, linewidth=2)
-    _ax.scatter([y * 100], [dirty_price(coupon, y, periods)], color="red", zorder=3)
-    _ax.axhline(100, color="grey", linestyle="--", linewidth=1)
-    _ax.set_xlabel("Yield (% a year)")
-    _ax.set_ylabel("Price (£ per £100)")
-    _ax.grid(True, alpha=0.3)
-    _fig.tight_layout()
+    _fig = go.Figure(
+        [
+            go.Scatter(x=_grid * 100, y=_prices, mode="lines", name="Price"),
+            go.Scatter(
+                x=[y * 100],
+                y=[dirty_price(coupon, y, periods)],
+                mode="markers",
+                marker={"color": "red", "size": 10},
+                name="Chosen yield",
+            ),
+        ]
+    )
+    _fig.add_hline(y=100, line_dash="dash", line_color="grey", line_width=1)
+    _fig.update_traces(hovertemplate="Yield %{x:.2f}%<br>Price £%{y:.4f}")
+    _fig.update_layout(
+        xaxis_title="Yield (% a year)",
+        yaxis_title="Price (£ per £100)",
+        height=400,
+        margin={"l": 0, "r": 0, "t": 20, "b": 0},
+        showlegend=False,
+    )
     _fig
 
 

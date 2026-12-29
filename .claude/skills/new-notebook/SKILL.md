@@ -16,7 +16,7 @@ Create the file at `notebooks/$0.py`. Use `notebooks/distributions_normal_vs_log
 
 Notebooks in `notebooks/` are exported to WebAssembly by `.github/workflows/deploy-marimo.yml` and run in Pyodide, so:
 
-1. **Imports** — only `marimo`, `numpy`, `pandas`, `matplotlib`, `scipy` and `sympy` (Pyodide ships all six). `tests/test_notebooks.py` fails on anything else, including `quant_finance` and the standard library (e.g. `math`). If the topic needs `quant_finance` or live data, stop and put the notebook in `notebooks/local/` instead.
+1. **Imports** — only `marimo`, `numpy`, `pandas`, `matplotlib`, `plotly`, `scipy` and `sympy` (Pyodide ships all but `plotly`, which the browser installs from PyPI only if the notebook lists all its packages in a `# /// script` header, as `bond_price_and_yield.py` does). `tests/test_notebooks.py` fails on anything else, including `quant_finance` and the standard library (e.g. `math`). If the topic needs `quant_finance` or live data, stop and put the notebook in `notebooks/local/` instead.
 2. **No network, files or databases** — generate data with `numpy` (seed it, e.g. `rng = np.random.default_rng(42)`) or define small datasets inline.
 3. **Self-contained maths** — implement the model in the notebook, since `quant_finance` is unavailable. Use `scipy.stats` for distributions (e.g. `norm.cdf` in Black-Scholes) and `sympy` for symbolic derivations such as Greeks.
 4. **Light computation** — keep simulations to a size that renders in a browser in a few seconds (around 10,000 paths × 252 steps at most); the notebook must also run as a script within 120 seconds for the test.
