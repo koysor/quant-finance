@@ -1,17 +1,22 @@
 """Unit tests for option payoff calculations."""
 
 import numpy as np
+import pytest
 
 from quant_finance.options.payoffs import (
     OptionLeg,
     call_break_even,
+    diagonal_spread_max_loss,
     long_call_payoff,
     long_put_payoff,
     put_break_even,
     short_call_payoff,
     short_put_payoff,
     strategy_payoff,
+    strategy_risk,
+    time_butterfly_payoff,
 )
+from quant_finance.pricing.black_scholes import black_scholes_call
 
 
 class TestLongCallPayoff:
@@ -228,3 +233,85 @@ class TestStrategyPayoff:
         prices = self.PRICES.copy()
         strategy_payoff(prices, [OptionLeg("call", 100)], 1.0)
         np.testing.assert_array_equal(prices, self.PRICES)
+
+
+def butterfly(k1, k2, k3):
+    return [OptionLeg("call", k1), OptionLeg("call", k2, -2), OptionLeg("call", k3)]
+
+
+class TestStrategyRisk:
+    """Extremes of strategies whose options share one expiry."""
+
+    def test_equally_spaced_butterfly(self):
+        risk = strategy_risk(butterfly(90, 100, 110), net_premium=2)
+        assert risk.max_profit == pytest.approx(8)
+        assert risk.max_loss == pytest.approx(2)
+        assert risk.break_evens == pytest.approx((92, 108))
+
+    def test_unevenly_spaced_butterfly_can_lose_more_than_the_debit(self):
+        risk = strategy_risk(butterfly(90, 100, 130), net_premium=2)
+        assert risk.max_loss == pytest.approx(22)
+        assert risk.break_evens == pytest.approx((92, 108))
+
+    def test_order_of_the_wings_does_not_matter(self):
+        assert strategy_risk(butterfly(110, 100, 90), 2) == strategy_risk(
+            butterfly(90, 100, 110), 2
+        )
+
+    def test_short_calls_give_an_unlimited_loss(self):
+        risk = strategy_risk([OptionLeg("call", 100, -1)], net_premium=-5)
+        assert risk.max_loss == np.inf
+        assert risk.max_profit == pytest.approx(5)
+        assert risk.break_evens == pytest.approx((105,))
+
+    def test_long_call_has_an_unlimited_profit(self):
+        risk = strategy_risk([OptionLeg("call", 100)], net_premium=5)
+        assert risk.max_profit == np.inf
+        assert risk.max_loss == pytest.approx(5)
+        assert risk.break_evens == pytest.approx((105,))
+
+    def test_break_even_exactly_on_a_strike(self):
+        legs = [OptionLeg("call", 90), OptionLeg("call", 110, -1)]
+        assert strategy_risk(legs, net_premium=20).break_evens == ()
+        legs.append(OptionLeg("call", 120))
+        assert strategy_risk(legs, net_premium=10).break_evens == pytest.approx((100,))
+
+
+class TestTimeButterfly:
+    """Value at mid-term expiry, after the near-term call has expired."""
+
+    def payoff(self, stock_price, near_stock_price=100.0):
+        return time_butterfly_payoff(
+            stock_price, 100.0, near_stock_price, 0.0, 30 / 365, 0.05, 0.3
+        )
+
+    def test_loses_without_limit_as_the_stock_rises(self):
+        low, high = self.payoff(np.array([200.0, 300.0]))
+        assert low < 0
+        assert high - low == pytest.approx(-100, abs=1e-6)
+
+    def test_near_term_payout_is_fixed_at_its_own_expiry(self):
+        stock_prices = np.array([70.0, 100.0, 130.0])
+        np.testing.assert_allclose(
+            self.payoff(stock_prices, near_stock_price=110.0)
+            - self.payoff(stock_prices),
+            10.0,
+        )
+
+
+class TestDiagonalSpreadMaxLoss:
+    """Worst case of a diagonal spread at near-term expiry."""
+
+    def test_bullish_diagonal_loses_at_most_the_debit(self):
+        assert diagonal_spread_max_loss(105, 100, 4, 30 / 365, 0.05) == 4
+
+    @pytest.mark.parametrize("net_debit", [4.0, -2.0])
+    def test_bearish_diagonal_matches_the_payoff_at_a_high_stock_price(self, net_debit):
+        remaining = 30 / 365
+        value = (
+            black_scholes_call(1000.0, 110, remaining, 0.05, 0.3)
+            - (1000 - 95)
+            - net_debit
+        )
+        loss = diagonal_spread_max_loss(95, 110, net_debit, remaining, 0.05)
+        assert loss == pytest.approx(-float(value))

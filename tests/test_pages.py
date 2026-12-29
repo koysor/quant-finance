@@ -92,3 +92,33 @@ class TestCurveAndSpreadsPage:
         maturity.set_value(maturity.value.replace(year=2075)).run()
         assert "beyond the curve" in app.error[0].value
         assert not app.exception
+
+
+def open_page(monkeypatch, app_dir, name):
+    monkeypatch.chdir(ROOT)
+    page = ROOT / app_dir / "pages" / name
+    return AppTest.from_file(str(page), default_timeout=120).run()
+
+
+def test_impossible_correlations_show_an_error(monkeypatch):
+    app = open_page(
+        monkeypatch, "app_portfolio_management", "portfolio_variance_matrix.py"
+    )
+    for slider in app.slider:
+        if slider.label.startswith("Correlation"):
+            slider.set_value(-0.9)
+    app.run()
+    assert not app.exception
+    assert "cannot all hold" in app.error[0].value
+
+
+@pytest.mark.parametrize(
+    "strategy",
+    ["Butterfly", "Condor", "Christmas Tree", "Time Butterfly", "Diagonal Spreads"],
+)
+def test_volatility_spread_runs(monkeypatch, strategy):
+    """The smoke test only reaches the strategy selected by default."""
+    app = open_page(monkeypatch, "app_options", "volatility_spreads.py")
+    app.selectbox[0].select(strategy).run()
+    assert not app.exception, [e.value for e in app.exception]
+    assert any("Max" in m.value or "Best case" in m.value for m in app.markdown)

@@ -56,9 +56,9 @@ def show_formula() -> None:
 
     st.write(
         "The risk-free rate $r$ enters through the discounting term $K e^{-rT}$, which is the "
-        "present value of the strike price. An increase in $r$ lowers $K e^{-rT}$, reducing the "
-        "cost of the fiduciary call and narrowing the gap $C - P$. Conversely a decrease in $r$ "
-        "raises the present value of the bond, widening $C - P$."
+        "present value of the strike price. Since $C - P = S_0 - K e^{-rT}$, an increase in $r$ "
+        "lowers $K e^{-rT}$ and so widens the gap $C - P$. Conversely a decrease in $r$ "
+        "raises the present value of the bond, narrowing $C - P$."
     )
 
 

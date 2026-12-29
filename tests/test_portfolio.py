@@ -23,6 +23,15 @@ class TestPortfolioMoments:
         cov = covariance_from_correlation([0.1, 0.2], [[1.0, 0.5], [0.5, 1.0]])
         np.testing.assert_allclose(cov, [[0.01, 0.01], [0.01, 0.04]])
 
+    def test_rejects_correlations_that_cannot_hold_together(self):
+        corr = [[1.0, -0.9, -0.9], [-0.9, 1.0, -0.9], [-0.9, -0.9, 1.0]]
+        with pytest.raises(ValueError, match="positive semi-definite"):
+            covariance_from_correlation([0.2, 0.2, 0.2], corr)
+
+    def test_accepts_perfectly_correlated_assets(self):
+        cov = covariance_from_correlation([0.1, 0.2, 0.3], np.ones((3, 3)))
+        assert cov[0, 2] == pytest.approx(0.03)
+
     def test_variance_matches_the_expanded_two_asset_formula(self):
         w1, w2, s1, s2, rho = 0.3, 0.7, 0.15, 0.25, 0.4
         cov = covariance_from_correlation([s1, s2], [[1.0, rho], [rho, 1.0]])

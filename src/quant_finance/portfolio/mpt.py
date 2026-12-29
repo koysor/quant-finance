@@ -51,9 +51,18 @@ def covariance_from_correlation(
 
     Returns:
         Covariance matrix
+
+    Raises:
+        ValueError: If the correlations cannot all hold at once, so the matrix
+            is not positive semi-definite and some portfolio would have a
+            negative variance.
     """
     sigma = np.asarray(vols, dtype=np.float64)
-    return np.asarray(corr, dtype=np.float64) * np.outer(sigma, sigma)
+    correlation = np.asarray(corr, dtype=np.float64)
+    # A small tolerance allows for rounding when a correlation is exactly +/-1
+    if np.linalg.eigvalsh(correlation).min() < -1e-10:
+        raise ValueError("correlation matrix is not positive semi-definite")
+    return correlation * np.outer(sigma, sigma)
 
 
 def two_asset_frontier(
