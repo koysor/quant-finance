@@ -217,6 +217,9 @@ Automatic deployment on a push to `main`, unless it changes only notebooks, the 
    | `EC2_HOST` | `13.50.72.89` |
    | `EC2_SSH_KEY` | Contents of your `.pem` file |
 
+   Also add the repository **variable** `EC2_HOST_KEY`: the first two fields of
+   `/etc/ssh/ssh_host_ed25519_key.pub` on the instance.
+
 2. **Push to deploy**
    ```bash
    git add .

@@ -40,6 +40,12 @@ jobs:
       - name: Check code formatting with Ruff
         run: uv run ruff format --check --diff .
 
+      - name: Check types with mypy
+        run: uv run mypy src/quant_finance
+
+      - name: Check types in the Streamlit pages with mypy
+        run: uv run mypy --check-untyped-defs app_*/
+
   # Builds the base image and the four app images in one bake run (see
   # docker/docker-bake.hcl). Each app is built on the base image from the same
   # run, not on base:latest from the registry, so a pull request that changes
@@ -102,10 +108,15 @@ jobs:
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          # The server's public host key, as "ssh-ed25519 AAAA..."
+          EC2_HOST_KEY: ${{ vars.EC2_HOST_KEY }}
         run: |
           # Plain OpenSSH from the runner image: nothing is downloaded at run time,
           # so an outage of GitHub release downloads cannot break the deploy.
+          : "${EC2_HOST_KEY:?Set the EC2_HOST_KEY repository variable}"
           install -m 700 -d ~/.ssh
+          # Connect only to the server holding this key, whatever its address
+          printf 'ec2 %s\n' "$EC2_HOST_KEY" > ~/.ssh/known_hosts
           printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2
           chmod 600 ~/.ssh/ec2
           cat >> ~/.ssh/config <<EOF
@@ -115,7 +126,8 @@ jobs:
             IdentityFile ~/.ssh/ec2
             IdentitiesOnly yes
             BatchMode yes
-            StrictHostKeyChecking accept-new
+            HostKeyAlias ec2
+            StrictHostKeyChecking yes
             ConnectTimeout 30
             ConnectionAttempts 3
             ServerAliveInterval 30
@@ -141,11 +153,11 @@ jobs:
           git fetch origin
           git reset --hard "$IMAGE_TAG"
 
-          # Stop existing containers (both named project and legacy 'docker' project)
+          # The apps keep running until the new images are on the host, so a
+          # failed pull leaves the site up.  Only containers of the legacy
+          # 'docker' project are stopped here, as they would hold the ports.
           cd docker
-          docker-compose -f docker-compose.prod.yml down --remove-orphans 2>/dev/null || true
           docker-compose -p docker -f docker-compose.prod.yml down --remove-orphans 2>/dev/null || true
-          docker-compose down --remove-orphans 2>/dev/null || true
           cd ..
 
           # Stop nginx if previously installed (Caddy now handles reverse proxy)
@@ -155,7 +167,8 @@ jobs:
           # Ensure Caddy certificate volume exists (survives prune)
           docker volume create caddy_data 2>/dev/null || true
 
-          # Cleanup to free disk space before pulling
+          # Cleanup to free disk space before pulling.  Running containers and
+          # their images are left alone.
           # Note: no --volumes flag so caddy_data (external) is preserved
           docker system prune -af || true
           docker builder prune -af || true
@@ -179,7 +192,10 @@ jobs:
           # Start services with this commit's images (IMAGE_TAG is read by
           # docker-compose.prod.yml)
           cd docker
-          docker-compose -f docker-compose.prod.yml up -d
+          docker-compose -f docker-compose.prod.yml up -d --remove-orphans
+          # git replaced the Caddyfile, but a running container still has the
+          # old file mounted, so Caddy is always recreated
+          docker-compose -f docker-compose.prod.yml up -d --no-deps --force-recreate caddy
 
           # Restart maths-python (separate compose project, destroyed by prune -af)
           cd ~/maths-python 2>/dev/null && git fetch origin && git reset --hard origin/main || git clone https://github.com/koysor/maths-python.git ~/maths-python
