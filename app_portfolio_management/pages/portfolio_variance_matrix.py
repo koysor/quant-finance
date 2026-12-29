@@ -232,9 +232,19 @@ correlation_matrix = np.array(
 
 # Build covariance matrix
 # Cov(i,j) = rho_ij * sigma_i * sigma_j
-covariance_matrix = mpt.covariance_from_correlation(
-    [sigma_a_dec, sigma_b_dec, sigma_c_dec], correlation_matrix
-)
+# Each slider is valid on its own, but not every combination of three is
+try:
+    covariance_matrix = mpt.covariance_from_correlation(
+        [sigma_a_dec, sigma_b_dec, sigma_c_dec], correlation_matrix
+    )
+except ValueError:
+    st.error(
+        "**These three correlations cannot all hold at once.** The correlation matrix "
+        "is not positive semi-definite, so some portfolios would have a negative "
+        "variance. For example, if A moves opposite to B and to C, then B and C tend "
+        "to move together. Change one of the correlations."
+    )
+    st.stop()
 
 cov_aa, cov_ab, cov_ac = covariance_matrix[0]
 cov_bb, cov_bc = covariance_matrix[1, 1:]

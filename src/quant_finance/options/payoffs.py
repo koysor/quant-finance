@@ -7,6 +7,8 @@ from typing import Literal
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quant_finance.pricing.black_scholes import black_scholes_call
+
 
 @dataclass(frozen=True)
 class OptionLeg:
@@ -21,6 +23,23 @@ class OptionLeg:
     option_type: Literal["call", "put"]
     strike: float
     quantity: float = 1.0
+
+
+@dataclass(frozen=True)
+class StrategyRisk:
+    """Best case, worst case and break-even prices of a strategy at expiry.
+
+    Attributes:
+        max_profit: Largest profit; infinite if unlimited, negative if the
+            strategy loses at every stock price
+        max_loss: Largest loss as a positive number; infinite if unlimited,
+            zero if the strategy never loses
+        break_evens: Stock prices at which the profit or loss changes sign
+    """
+
+    max_profit: float
+    max_loss: float
+    break_evens: tuple[float, ...]
 
 
 def long_call_payoff(
@@ -142,3 +161,111 @@ def strategy_payoff(
         sign = 1 if leg.option_type == "call" else -1
         payoff += leg.quantity * np.maximum(sign * (price - leg.strike), 0)
     return payoff
+
+
+def strategy_risk(legs: Iterable[OptionLeg], net_premium: float = 0.0) -> StrategyRisk:
+    """Calculate the extremes of a strategy whose options share one expiry.
+
+    The payoff is a straight line between strikes, so its extremes lie at a
+    strike, at a stock price of zero, or at infinity. Reading them from the
+    payoff, rather than from a textbook formula, stays correct when the strikes
+    are unevenly spaced or entered out of order.
+
+    Args:
+        legs: Option positions in the strategy
+        net_premium: Net premium paid; negative for a net credit
+
+    Returns:
+        Maximum profit, maximum loss and break-even prices
+    """
+    legs = list(legs)
+    prices = np.unique([0.0, *(leg.strike for leg in legs)])
+    values = strategy_payoff(prices, legs, net_premium)
+    # Above the highest strike only the calls still change in value
+    tail_slope = sum(leg.quantity for leg in legs if leg.option_type == "call")
+
+    max_profit = np.inf if tail_slope > 0 else values.max()
+    worst = -np.inf if tail_slope < 0 else values.min()
+
+    # Rounding noise in the premiums must not create or hide a sign change
+    signs = np.sign(np.round(values, 9))
+    break_evens = []
+    for i in range(len(prices) - 1):
+        if signs[i] * signs[i + 1] < 0:
+            share = values[i] / (values[i] - values[i + 1])
+            break_evens.append(prices[i] + share * (prices[i + 1] - prices[i]))
+        elif i > 0 and signs[i] == 0 and signs[i - 1] * signs[i + 1] < 0:
+            break_evens.append(prices[i])
+    if signs[-1] * np.sign(tail_slope) < 0:
+        break_evens.append(prices[-1] - values[-1] / tail_slope)
+
+    return StrategyRisk(
+        max_profit=float(max_profit),
+        max_loss=float(max(-worst, 0.0)),
+        break_evens=tuple(float(price) for price in break_evens),
+    )
+
+
+def time_butterfly_payoff(
+    stock_price: ArrayLike,
+    strike: float,
+    near_stock_price: float,
+    net_debit: float,
+    remaining_years: float,
+    rate: float,
+    sigma: float,
+) -> NDArray[np.float64]:
+    """Calculate a call time butterfly's profit or loss at mid-term expiry.
+
+    Long one near-term call, short two mid-term calls and long one far-term
+    call, all at the same strike. The near-term call has already expired, so it
+    is worth a fixed amount set by the stock price on its own expiry date. The
+    far-term call is priced with Black-Scholes. Interest on the near-term
+    payout is ignored.
+
+    Args:
+        stock_price: Stock price(s) at mid-term expiry
+        strike: Strike of all three calls
+        near_stock_price: Stock price when the near-term call expired
+        net_debit: Net premium paid; negative for a net credit
+        remaining_years: Life left in the far-term call, in years
+        rate: Continuously compounded risk-free rate
+        sigma: Volatility of the far-term call
+
+    Returns:
+        Payoff value(s)
+    """
+    near_value = max(near_stock_price - strike, 0.0)
+    far_value = black_scholes_call(stock_price, strike, remaining_years, rate, sigma)
+    return far_value + strategy_payoff(
+        stock_price, [OptionLeg("call", strike, -2)], net_debit - near_value
+    )
+
+
+def diagonal_spread_max_loss(
+    near_strike: float,
+    far_strike: float,
+    net_debit: float,
+    remaining_years: float,
+    rate: float,
+) -> float:
+    """Calculate a call diagonal spread's maximum loss at near-term expiry.
+
+    Short one near-term call and long one far-term call. The position is worth
+    least at one of two extremes. As the stock falls to zero both calls are
+    worthless and the net debit is lost. As the stock rises without limit the
+    spread tends to near_strike - far_strike * exp(-rT), which is a further
+    loss when the far-term strike is the higher one.
+
+    Args:
+        near_strike: Strike of the near-term call sold
+        far_strike: Strike of the far-term call bought
+        net_debit: Net premium paid; negative for a net credit
+        remaining_years: Life left in the far-term call, in years
+        rate: Continuously compounded risk-free rate
+
+    Returns:
+        Largest loss as a positive number, zero if the spread cannot lose
+    """
+    shortfall = max(far_strike * np.exp(-rate * remaining_years) - near_strike, 0.0)
+    return float(max(net_debit + shortfall, 0.0))

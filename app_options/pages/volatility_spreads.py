@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from itertools import pairwise
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -8,7 +9,13 @@ from numpy.typing import NDArray
 from streamlit.delta_generator import DeltaGenerator
 
 from quant_finance.options.arbitrage import static_arbitrage_violations
-from quant_finance.options.payoffs import OptionLeg, strategy_payoff
+from quant_finance.options.payoffs import (
+    OptionLeg,
+    diagonal_spread_max_loss,
+    strategy_payoff,
+    strategy_risk,
+    time_butterfly_payoff,
+)
 from quant_finance.pricing.black_scholes import black_scholes_call, black_scholes_price
 from quant_finance.pricing.parity import parity_difference
 
@@ -110,6 +117,20 @@ def show_chart_beside_text(fig: Figure) -> DeltaGenerator:
         st.pyplot(fig)
         plt.close(fig)
     return text_col
+
+
+def warn_if_unordered(strikes: list[float]) -> None:
+    """Warn when the strikes are not in the ascending order the strategy needs."""
+    if any(low >= high for low, high in pairwise(strikes)):
+        st.warning(
+            "The strikes are not in ascending order, so this is no longer the named "
+            "strategy. The figures describe the position as entered."
+        )
+
+
+def money(amount: float) -> str:
+    """Format a profit or loss limit, which may be unlimited."""
+    return "Unlimited" if np.isinf(amount) else f"£{amount:.2f}"
 
 
 def show_straddle() -> None:
@@ -312,22 +333,18 @@ def show_butterfly() -> None:
         [lower_premium, middle_premium, upper_premium],
     )
     net_debit = lower_premium - 2 * middle_premium + upper_premium
-    stock_prices = np.linspace(lower_strike * 0.7, upper_strike * 1.3, 200)
+    strikes = [lower_strike, middle_strike, upper_strike]
+    warn_if_unordered(strikes)
+    stock_prices = np.linspace(min(strikes) * 0.7, max(strikes) * 1.3, 200)
 
     # Long butterfly: +1 K1 call, -2 K2 calls, +1 K3 call
-    payoff = strategy_payoff(
-        stock_prices,
-        [
-            OptionLeg("call", lower_strike),
-            OptionLeg("call", middle_strike, -2),
-            OptionLeg("call", upper_strike),
-        ],
-        net_debit,
-    )
-
-    max_profit = middle_strike - lower_strike - net_debit
-    break_even_lower = lower_strike + net_debit
-    break_even_upper = upper_strike - net_debit
+    legs = [
+        OptionLeg("call", lower_strike),
+        OptionLeg("call", middle_strike, -2),
+        OptionLeg("call", upper_strike),
+    ]
+    payoff = strategy_payoff(stock_prices, legs, net_debit)
+    risk = strategy_risk(legs, net_debit)
 
     markers = [
         Marker(lower_strike, f"K1: {lower_strike:.0f}", alpha=0.7),
@@ -356,15 +373,15 @@ Ideal when implied volatility is high and expected to decrease.
 - Profits from time decay if the stock stays range-bound
 - Limited risk strategy with defined maximum loss
 
-**Risk:** Maximum loss is the net premium paid (net debit), occurring if stock moves significantly in either direction.
+**Risk:** With equally spaced strikes, the maximum loss is the net premium paid (net debit), occurring if the
+stock moves significantly in either direction. Uneven spacing changes it, so the figures below are read from the payoff.
         """)
 
         st.markdown(f"**Net Debit:** £{net_debit:.2f}")
-        st.markdown(f"**Max Profit:** £{max_profit:.2f} (at middle strike)")
-        st.markdown(f"**Max Loss:** £{net_debit:.2f}")
-        st.markdown(
-            f"**Break-even Points:** £{break_even_lower:.2f} and £{break_even_upper:.2f}"
-        )
+        st.markdown(f"**Max Profit:** {money(risk.max_profit)}")
+        st.markdown(f"**Max Loss:** {money(risk.max_loss)}")
+        break_evens = " and ".join(f"£{price:.2f}" for price in risk.break_evens)
+        st.markdown(f"**Break-even Points:** {break_evens or 'None'}")
 
 
 def show_condor() -> None:
@@ -384,21 +401,20 @@ def show_condor() -> None:
 
     warn_if_arbitrage([k1, k2, k3, k4], [p1, p2, p3, p4])
     net_debit = p1 - p2 - p3 + p4
-    stock_prices = np.linspace(k1 * 0.7, k4 * 1.3, 200)
-
-    # Long condor: +1 K1 call, -1 K2 call, -1 K3 call, +1 K4 call
-    payoff = strategy_payoff(
-        stock_prices,
-        [
-            OptionLeg("call", k1),
-            OptionLeg("call", k2, -1),
-            OptionLeg("call", k3, -1),
-            OptionLeg("call", k4),
-        ],
-        net_debit,
+    warn_if_unordered([k1, k2, k3, k4])
+    stock_prices = np.linspace(
+        min(k1, k2, k3, k4) * 0.7, max(k1, k2, k3, k4) * 1.3, 200
     )
 
-    max_profit = k2 - k1 - net_debit
+    # Long condor: +1 K1 call, -1 K2 call, -1 K3 call, +1 K4 call
+    legs = [
+        OptionLeg("call", k1),
+        OptionLeg("call", k2, -1),
+        OptionLeg("call", k3, -1),
+        OptionLeg("call", k4),
+    ]
+    payoff = strategy_payoff(stock_prices, legs, net_debit)
+    risk = strategy_risk(legs, net_debit)
 
     markers = [
         Marker(k, f"K{i}: {k:.0f}", alpha=0.6)
@@ -427,12 +443,13 @@ Offers a wider profit zone than a butterfly but lower maximum profit.
 - Wider "sweet spot" compared to butterfly
 - Benefits from time decay when stock is in the profit zone
 
-**Risk:** Maximum loss is limited to the net debit paid.
+**Risk:** When K2 - K1 equals K4 - K3, the maximum loss is the net debit paid. Uneven spacing changes it,
+so the figures below are read from the payoff.
         """)
 
         st.markdown(f"**Net Debit:** £{net_debit:.2f}")
-        st.markdown(f"**Max Profit:** £{max_profit:.2f} (between K2 and K3)")
-        st.markdown(f"**Max Loss:** £{net_debit:.2f}")
+        st.markdown(f"**Max Profit:** {money(risk.max_profit)}")
+        st.markdown(f"**Max Loss:** {money(risk.max_loss)}")
 
 
 def show_ratio_spread() -> None:
@@ -522,18 +539,17 @@ def show_christmas_tree() -> None:
 
     warn_if_arbitrage([k1, k2, k3], [p1, p2, p3])
     net_debit = p1 - p2 - p3
-    stock_prices = np.linspace(k1 * 0.7, k3 * 1.4, 200)
+    warn_if_unordered([k1, k2, k3])
+    stock_prices = np.linspace(min(k1, k2, k3) * 0.7, max(k1, k2, k3) * 1.4, 200)
 
     # Christmas tree: +1 K1 call, -1 K2 call, -1 K3 call
-    payoff = strategy_payoff(
-        stock_prices,
-        [
-            OptionLeg("call", k1),
-            OptionLeg("call", k2, -1),
-            OptionLeg("call", k3, -1),
-        ],
-        net_debit,
-    )
+    legs = [
+        OptionLeg("call", k1),
+        OptionLeg("call", k2, -1),
+        OptionLeg("call", k3, -1),
+    ]
+    payoff = strategy_payoff(stock_prices, legs, net_debit)
+    risk = strategy_risk(legs, net_debit)
 
     markers = [
         Marker(k1, f"K1 (Buy): {k1:.0f}", colour="green"),
@@ -554,11 +570,11 @@ def show_christmas_tree() -> None:
 **Christmas Tree** (also called a Ladder) involves buying one call at a lower strike and
 selling calls at two different higher strikes. The payoff diagram resembles a Christmas tree shape.
 
-**When to use:** When moderately bullish with a specific price target in mind.
-Useful when you want to profit from a move up to a certain level but want protection against further upside.
+**When to use:** When moderately bullish with a specific price target in mind and confident that the stock
+will not rise far beyond it. It gives no protection against a strong rally.
 
 **How traders profit:**
-- Maximum profit achieved at the middle strike (K2)
+- Maximum profit is achieved anywhere between K2 and K3
 - Lower cost than a simple bull spread
 - Can sometimes be established for a credit
 
@@ -566,11 +582,10 @@ Useful when you want to profit from a move up to a certain level but want protec
 Loss also possible if stock stays below K1.
         """)
 
-        max_profit = k2 - k1 - net_debit
         st.markdown(
             f"**Net Debit/Credit:** £{net_debit:.2f} ({'Debit' if net_debit > 0 else 'Credit'})"
         )
-        st.markdown(f"**Max Profit:** £{max_profit:.2f} (at K2)")
+        st.markdown(f"**Max Profit:** {money(risk.max_profit)}")
         st.markdown("**Risk:** Unlimited above K3")
 
 
@@ -664,19 +679,28 @@ def show_time_butterfly() -> None:
             "Far-term Premium (Buy)", min_value=0.0, value=6.0, step=0.5
         )
         iv = st.slider("Implied Volatility (%)", 10, 100, 30) / 100
+    with col1:
+        near_stock_price = st.number_input(
+            "Stock Price at Near-term Expiry",
+            min_value=1.0,
+            value=strike,
+            step=1.0,
+            help="Fixes what the near-term call paid out before the date charted.",
+        )
 
     net_debit = near_premium - 2 * mid_premium + far_premium
     stock_prices = np.linspace(strike * 0.7, strike * 1.3, 200)
 
-    # Time butterfly approximation at mid-term expiry
-    far_value = black_scholes_call(stock_prices, strike, REMAINING_FAR_YEARS, RATE, iv)
-
-    # Near and mid are at expiry (intrinsic only)
-    near_and_mid_payoff = strategy_payoff(
-        stock_prices, [OptionLeg("call", strike), OptionLeg("call", strike, -2)]
+    # The near-term call has expired by now, so only its payout remains
+    payoff = time_butterfly_payoff(
+        stock_prices,
+        strike,
+        near_stock_price,
+        net_debit,
+        REMAINING_FAR_YEARS,
+        RATE,
+        iv,
     )
-
-    payoff = near_and_mid_payoff + far_value - net_debit
 
     markers = [
         Marker(strike, f"Strike: {strike:.0f}"),
@@ -704,11 +728,13 @@ A more complex time decay play than a simple calendar spread.
 - Maximum profit typically at mid-term expiration when stock is at strike
 - Can profit from specific volatility term structure scenarios
 
-**Risk:** Limited to net premium paid. More complex to manage than single calendar spreads.
+**Risk:** Not limited to the net premium. Once the near-term call has expired, two short calls are covered
+by only one long call, so the loss from a sharp rise has no upper limit.
         """)
 
         st.markdown(f"**Net Debit:** £{net_debit:.2f}")
         st.markdown("**Best case:** Stock at strike at mid-term expiration")
+        st.markdown("**Max Loss:** Unlimited if the stock rises sharply")
 
 
 def show_diagonal_spreads() -> None:
@@ -777,14 +803,18 @@ strikes AND different expirations. Sell near-term option at one strike, buy far-
 - Far-term option can be sold or exercised for profit
 
 **Risk:** More complex risk profile than simple spreads.
-Loss if stock moves significantly against the position or IV collapses.
+Loss if stock moves significantly against the position or IV collapses. When the strike bought is above the
+strike sold, the loss can be far larger than the net debit.
         """)
 
         st.markdown(f"**Net Debit:** £{net_debit:.2f}")
         st.markdown(
             f"**Ideal scenario:** Stock at near-term strike ({near_strike:.0f}) at near-term expiry"
         )
-        st.markdown("**Max Loss:** Limited to net debit if stock falls significantly")
+        max_loss = diagonal_spread_max_loss(
+            near_strike, far_strike, net_debit, REMAINING_FAR_YEARS, RATE
+        )
+        st.markdown(f"**Max Loss at near-term expiry:** £{max_loss:.2f}")
 
 
 STRATEGIES = {

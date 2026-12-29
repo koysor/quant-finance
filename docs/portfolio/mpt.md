@@ -12,6 +12,8 @@ For weights \(\mathbf{w}\) (summing to one), expected asset returns \(\boldsymbo
 
 The covariance matrix can be built from volatilities \(\sigma_i\) and correlations \(\rho_{ij}\) as \(\Sigma_{ij} = \rho_{ij}\sigma_i\sigma_j\), or \(\Sigma = D R D\) with \(D = \operatorname{diag}(\sigma)\).
 
+Correlations that are each between \(-1\) and \(1\) need not be possible together: \(R\) must be positive semi-definite, otherwise some portfolio would have a negative variance. Three assets cannot all have a correlation of \(-0.9\) with each other, for example. `covariance_from_correlation` raises `ValueError` for such a matrix.
+
 ## Two assets
 
 With weight \(w\) in asset 1 and \(1 - w\) in asset 2:
