@@ -14,6 +14,12 @@ from quant_finance.options.payoffs import (
 st.set_page_config(page_title="Option Payoffs", page_icon="📈", layout="wide")
 st.header("Option Payoffs")
 
+st.write(
+    "An option's **payoff** is what it is worth at expiry. Its **profit** also counts the "
+    "premium: the payoff less the premium paid to buy the option, or the premium received "
+    "less the payoff for selling it. The chart shows profit, ignoring interest on the premium."
+)
+
 option_position_type = st.selectbox(
     "Select Option Position Type",
     ["Long Call", "Short Call", "Long Put", "Short Put"],
@@ -38,7 +44,7 @@ premium = st.number_input(
     help="Enter the premium paid/received for the option.",
 )
 
-# Generate stock price range for the payoff diagram
+# Generate stock price range for the profit diagram
 price_range = strike_price * 0.5
 stock_prices = np.linspace(
     max(0, strike_price - price_range), strike_price + price_range, 200
@@ -103,7 +109,7 @@ ax.fill_between(
 # Labels and title
 ax.set_xlabel("Stock Price at Expiration (£)", fontsize=12)
 ax.set_ylabel("Profit/Loss (£)", fontsize=12)
-ax.set_title(f"{option_position_type} Payoff Diagram", fontsize=14, fontweight="bold")
+ax.set_title(f"{option_position_type} Profit Diagram", fontsize=14, fontweight="bold")
 ax.legend(loc="best")
 ax.grid(True, alpha=0.3)
 
@@ -115,24 +121,24 @@ with col_chart:
     plt.close(fig)
 
 with col_text:
-    st.markdown("#### Payoff Formulas")
+    st.markdown("#### Profit at Expiry")
 
     if option_position_type == "Long Call":
-        st.latex(r"\text{Payoff} = \max(S_T - K, 0) - \text{Premium}")
+        st.latex(r"\text{Profit} = \max(S_T - K, 0) - \text{Premium}")
         st.markdown("**Max Loss:** Premium paid (limited)")
         st.markdown("**Max Profit:** Unlimited")
     elif option_position_type == "Short Call":
-        st.latex(r"\text{Payoff} = \text{Premium} - \max(S_T - K, 0)")
+        st.latex(r"\text{Profit} = \text{Premium} - \max(S_T - K, 0)")
         st.markdown("**Max Loss:** Unlimited")
         st.markdown("**Max Profit:** Premium received (limited)")
     elif option_position_type == "Long Put":
-        st.latex(r"\text{Payoff} = \max(K - S_T, 0) - \text{Premium}")
+        st.latex(r"\text{Profit} = \max(K - S_T, 0) - \text{Premium}")
         st.markdown("**Max Loss:** Premium paid (limited)")
         st.markdown(
             f"**Max Profit:** £{strike_price - premium:.2f} (if stock goes to £0)"
         )
     else:  # Short Put
-        st.latex(r"\text{Payoff} = \text{Premium} - \max(K - S_T, 0)")
+        st.latex(r"\text{Profit} = \text{Premium} - \max(K - S_T, 0)")
         st.markdown(
             f"**Max Loss:** £{strike_price - premium:.2f} (if stock goes to £0)"
         )

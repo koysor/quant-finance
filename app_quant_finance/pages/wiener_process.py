@@ -5,7 +5,11 @@ import numpy as np
 import streamlit as st
 from scipy.stats import norm
 
-from quant_finance.stochastic.paths import wiener_paths
+from quant_finance.stochastic.paths import (
+    MIN_PATHS_TO_CHECK,
+    wiener_paths,
+    wiener_sample_is_consistent,
+)
 
 st.set_page_config(page_title="Wiener Process", page_icon="📊", layout="wide")
 st.header("Wiener Process")
@@ -21,7 +25,8 @@ with intro_col:
     st.write("A Wiener process $$W(t)$$ has the following key properties:")
     st.write("- $$W(0) = 0$$ — the process starts at zero")
     st.write(
-        "- **Independent increments** — the movement between $$W(t)$$ and $$W(s)$$ is independent of the past"
+        "- **Independent increments** — for $$s < t$$, the increment $$W(t) - W(s)$$ is independent "
+        "of the path up to time $$s$$, so increments over non-overlapping intervals are independent"
     )
     st.write(
         "- **Normally distributed increments** — the increment $$W(t) - W(s)$$ has mean 0 and variance $$t - s$$"
@@ -291,20 +296,22 @@ if run:
         "to the left converges to this value by the law of large numbers.",
     )
 
-    mean_close = abs(empirical_mean) < 0.5
-    std_close = abs(empirical_std - theoretical_std) < 0.5
-    w0_zero = all(W[:, 0] == 0)
-
-    if w0_zero and mean_close and std_close:
+    consistent = wiener_sample_is_consistent(final_values, T)
+    if consistent is None:
+        st.info(
+            f"Use at least {MIN_PATHS_TO_CHECK} paths to check the simulation: fewer say "
+            "too little about the mean and variance."
+        )
+    elif consistent:
         st.success(
-            "**Wiener process properties confirmed:** "
-            "W(0) = 0, E[W(t)] ≈ 0, Var[W(t)] ≈ t. "
-            "Increase the number of paths for closer convergence to theoretical values."
+            "**Consistent with a Wiener process:** the mean and standard deviation of W(T) "
+            "are each within three standard errors of 0 and √T. This tests the end of the "
+            "paths only, not independence of the increments."
         )
     else:
-        st.info(
-            "Try increasing the number of paths for the sample statistics "
-            "to converge closer to the theoretical values."
+        st.warning(
+            "The mean or standard deviation of W(T) is more than three standard errors "
+            "from theory. This happens occasionally by chance, so try another seed."
         )
 
 st.caption(

@@ -13,6 +13,8 @@ A standard Wiener process (Brownian motion) \(W_t\) has:
 
 `wiener_paths` draws independent \(N(0, \Delta t)\) increments and adds them up, which samples \(W\) exactly at the grid points. It follows that \(\mathbb{E}[W_t] = 0\) and \(\operatorname{Var}(W_t) = t\).
 
+`wiener_sample_is_consistent` checks simulated values of \(W_T\) against these moments, allowing three standard errors: \(3\sqrt{T/n}\) for the mean of \(n\) paths and \(3\sqrt{T/(2n)}\) for their standard deviation. It gives no verdict for fewer than 30 paths.
+
 ## Geometric Brownian motion
 
 The stock price model behind [Black-Scholes](../pricing/black-scholes.md) is

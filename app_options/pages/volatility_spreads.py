@@ -188,7 +188,7 @@ def show_straddle() -> None:
         stock_prices,
         payoff,
         markers,
-        title="Long Straddle Payoff",
+        title="Long Straddle Profit at Expiry",
         line_label="Straddle P/L",
     )
 
@@ -209,7 +209,7 @@ about the direction. Common before earnings announcements or major economic even
         """)
 
         st.latex(
-            r"\text{Payoff} = \max(S_T - K, 0) + \max(K - S_T, 0) - \text{Premium}"
+            r"\text{Profit} = \max(S_T - K, 0) + \max(K - S_T, 0) - \text{Premium}"
         )
         st.markdown(f"**Max Loss:** £{total_premium:.2f} (total premium paid)")
         st.markdown(
@@ -265,7 +265,7 @@ def show_strangle() -> None:
         stock_prices,
         payoff,
         markers,
-        title="Long Strangle Payoff",
+        title="Long Strangle Profit at Expiry",
         line_label="Strangle P/L",
     )
 
@@ -286,7 +286,7 @@ direction. The stock needs to move further to profit compared to a straddle.
         """)
 
         st.latex(
-            r"\text{Payoff} = \max(S_T - K_{call}, 0) + \max(K_{put} - S_T, 0) - \text{Premium}"
+            r"\text{Profit} = \max(S_T - K_{call}, 0) + \max(K_{put} - S_T, 0) - \text{Premium}"
         )
         st.markdown(f"**Max Loss:** £{total_premium:.2f} (total premium paid)")
         st.markdown(
@@ -355,7 +355,7 @@ def show_butterfly() -> None:
         stock_prices,
         payoff,
         markers,
-        title="Long Butterfly Spread Payoff",
+        title="Long Butterfly Spread Profit at Expiry",
         line_label="Butterfly P/L",
     )
 
@@ -424,7 +424,7 @@ def show_condor() -> None:
         stock_prices,
         payoff,
         markers,
-        title="Long Condor Spread Payoff",
+        title="Long Condor Spread Profit at Expiry",
         line_label="Condor P/L",
         legend_font_size=8,
     )
@@ -497,7 +497,7 @@ def show_ratio_spread() -> None:
         stock_prices,
         payoff,
         markers,
-        title=f"Ratio Call Spread ({buy_qty}:{sell_qty}) Payoff",
+        title=f"Ratio Call Spread ({buy_qty}:{sell_qty}) Profit at Expiry",
         line_label="Ratio Spread P/L",
     )
 
@@ -560,7 +560,7 @@ def show_christmas_tree() -> None:
         stock_prices,
         payoff,
         markers,
-        title="Christmas Tree Spread Payoff",
+        title="Christmas Tree Spread Profit at Expiry",
         line_label="Christmas Tree P/L",
     )
 
@@ -568,7 +568,7 @@ def show_christmas_tree() -> None:
         st.markdown("#### Strategy Explanation")
         st.markdown("""
 **Christmas Tree** (also called a Ladder) involves buying one call at a lower strike and
-selling calls at two different higher strikes. The payoff diagram resembles a Christmas tree shape.
+selling calls at two different higher strikes. The profit diagram resembles a Christmas tree shape.
 
 **When to use:** When moderately bullish with a specific price target in mind and confident that the stock
 will not rise far beyond it. It gives no protection against a strong rally.
@@ -630,7 +630,7 @@ def show_calendar_spread() -> None:
         stock_prices,
         payoff,
         markers,
-        title="Calendar Spread Payoff (at near-term expiry)",
+        title="Calendar Spread Profit (at near-term expiry)",
         line_label="Calendar Spread P/L",
         xlabel="Stock Price at Near-term Expiration",
     )
@@ -709,7 +709,7 @@ def show_time_butterfly() -> None:
         stock_prices,
         payoff,
         markers,
-        title="Time Butterfly Payoff",
+        title="Time Butterfly Profit",
         line_label="Time Butterfly P/L",
         xlabel="Stock Price at Mid-term Expiration",
     )
@@ -782,7 +782,7 @@ def show_diagonal_spreads() -> None:
         stock_prices,
         payoff,
         markers,
-        title="Diagonal Spread Payoff",
+        title="Diagonal Spread Profit",
         line_label="Diagonal Spread P/L",
         xlabel="Stock Price at Near-term Expiration",
     )
