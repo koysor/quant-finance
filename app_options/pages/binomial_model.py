@@ -4,7 +4,7 @@ import numpy as np
 import streamlit as st
 
 from quant_finance.pricing.binomial import binomial_price
-from quant_finance.pricing.black_scholes import black_scholes_price
+from quant_finance.pricing.black_scholes import OptionType, black_scholes_price
 
 st.set_page_config(
     page_title="The Binomial Model for Option Pricing", page_icon="📈", layout="wide"
@@ -44,6 +44,8 @@ st.write(
 
 # A node of the drawn tree: (name shown in the node, value shown below it)
 Node = tuple[str | int, str | int]
+
+CRR_OPTION_TYPES: tuple[OptionType, ...] = ("put", "call")
 
 
 def draw_one_step_binomial_tree(
@@ -304,7 +306,7 @@ col1, col2, col3 = st.columns(3)
 with col1:
     crr_spot = st.number_input("Stock Price (S)", min_value=1.0, value=100.0, step=1.0)
     crr_strike = st.number_input("Strike (K)", min_value=1.0, value=100.0, step=1.0)
-    option_type = st.radio("Option Type", ["put", "call"], horizontal=True)
+    option_type = st.radio("Option Type", CRR_OPTION_TYPES, horizontal=True)
 with col2:
     crr_expiry = st.slider("Time to Expiry (years)", 0.1, 3.0, 1.0, 0.1)
     crr_sigma = st.slider("Volatility (σ, %)", 5, 80, 20) / 100
@@ -333,8 +335,8 @@ def tree_price(n_steps: int, american: bool) -> float:
 
 
 steps = np.arange(1, max_steps + 1)
-european = np.array([tree_price(n, american=False) for n in steps])
-american = np.array([tree_price(n, american=True) for n in steps])
+european = np.array([tree_price(int(n), american=False) for n in steps])
+american = np.array([tree_price(int(n), american=True) for n in steps])
 bs_price = float(
     black_scholes_price(
         crr_spot, crr_strike, crr_expiry, crr_rate, crr_sigma, crr_dividend, option_type

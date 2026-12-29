@@ -23,6 +23,7 @@ from quant_finance.data_ingestion.fetchers.equity import EquityFetcher
 from quant_finance.data_ingestion.fetchers.fixed_income import FixedIncomeFetcher
 from quant_finance.data_ingestion.fetchers.options import OptionsFetcher
 from quant_finance.data_ingestion.utils import retry
+from quant_finance.data_ingestion.utils.rate_limiter import TokenBucketLimiter
 from quant_finance.data_ingestion.utils.retry import retry_on_exception
 from quant_finance.data_ingestion.utils.validators import DataValidator
 
@@ -464,3 +465,12 @@ class TestValidators:
     def test_yield_range_in_percent(self, yields, valid):
         df = pd.DataFrame({"10Y": yields})
         assert DataValidator.validate_fixed_income_data(df) is valid
+
+
+class TestRateLimiterLimits:
+    """Requests the token bucket could never satisfy."""
+
+    def test_asking_for_more_than_the_bucket_holds_is_rejected(self):
+        limiter = TokenBucketLimiter(tokens_per_second=1.0, bucket_size=2)
+        with pytest.raises(ValueError, match="bucket_size"):
+            limiter.acquire(tokens=3)

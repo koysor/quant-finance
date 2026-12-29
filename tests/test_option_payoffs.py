@@ -315,3 +315,24 @@ class TestDiagonalSpreadMaxLoss:
         )
         loss = diagonal_spread_max_loss(95, 110, net_debit, remaining, 0.05)
         assert loss == pytest.approx(-float(value))
+
+
+class TestStrategyRiskZeroAtAStrike:
+    """Break-evens where the profit is exactly zero at, or between, strikes."""
+
+    def test_synthetic_forward_breaks_even_at_the_top_strike(self):
+        # Long call, short put, no premium: the profit is S - 100
+        legs = [OptionLeg("call", 100), OptionLeg("put", 100, -1)]
+        assert strategy_risk(legs).break_evens == pytest.approx((100,))
+
+    def test_zero_interval_between_loss_and_profit_gives_both_ends(self):
+        # Risk reversal at zero cost: loses below 90, flat to 110, then gains
+        legs = [OptionLeg("put", 90, -1), OptionLeg("call", 110)]
+        assert strategy_risk(legs).break_evens == pytest.approx((90, 110))
+
+    def test_touching_zero_without_changing_sign_is_not_a_break_even(self):
+        # A free straddle is worth nothing at the strike and positive elsewhere
+        legs = [OptionLeg("call", 100), OptionLeg("put", 100)]
+        risk = strategy_risk(legs)
+        assert risk.break_evens == ()
+        assert str(risk.max_loss) == "0.0"

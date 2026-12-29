@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
@@ -7,6 +9,27 @@ from quant_finance.portfolio.capm import capm_expected_return, jensens_alpha
 st.set_page_config(
     page_title="Capital Asset Pricing Model (CAPM)", page_icon="💼", layout="wide"
 )
+# An alpha within this many percentage points of zero counts as fairly valued
+ALPHA_THRESHOLD = 0.1
+# Name, starting beta, starting actual return (%) and chart colour of each asset
+CUSTOM_ASSETS = (
+    ("A", 1.3, 14.0, "red"),
+    ("B", 0.7, 6.0, "purple"),
+    ("C", 1.8, 12.0, "orange"),
+)
+
+
+@dataclass(frozen=True)
+class Asset:
+    """An asset plotted against the security market line."""
+
+    name: str
+    beta: float
+    actual: float  # actual return, in percent
+    colour: str
+    is_benchmark: bool = False
+
+
 st.header("Capital Asset Pricing Model (CAPM)")
 
 st.write(
@@ -113,84 +136,39 @@ with col2:
     st.markdown("**Sample Assets**")
     st.write("Add assets to plot on the SML:")
 
-    # Define some sample assets with beta and actual return
-    assets = {
-        "Market Portfolio": {"beta": 1.0, "actual": market_return, "color": "blue"},
-        "Risk-Free Asset": {"beta": 0.0, "actual": risk_free_rate, "color": "green"},
-    }
+    assets = [
+        Asset("Market Portfolio", 1.0, market_return, "blue", is_benchmark=True),
+        Asset("Risk-Free Asset", 0.0, risk_free_rate, "green", is_benchmark=True),
+    ]
 
     # User-defined assets
     show_custom_assets = st.checkbox("Add custom assets", value=True)
 
+custom_assets: list[Asset] = []
 if show_custom_assets:
     st.markdown("**Custom Assets**")
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        asset_a_beta = st.slider(
-            "Asset A Beta",
-            min_value=-0.5,
-            max_value=2.5,
-            value=1.3,
-            step=0.1,
-            key="beta_a",
-        )
-        asset_a_actual = st.slider(
-            "Asset A Actual Return (%)",
-            min_value=-5.0,
-            max_value=25.0,
-            value=14.0,
-            step=0.5,
-            key="actual_a",
-        )
-
-    with col2:
-        asset_b_beta = st.slider(
-            "Asset B Beta",
-            min_value=-0.5,
-            max_value=2.5,
-            value=0.7,
-            step=0.1,
-            key="beta_b",
-        )
-        asset_b_actual = st.slider(
-            "Asset B Actual Return (%)",
-            min_value=-5.0,
-            max_value=25.0,
-            value=6.0,
-            step=0.5,
-            key="actual_b",
-        )
-
-    with col3:
-        asset_c_beta = st.slider(
-            "Asset C Beta",
-            min_value=-0.5,
-            max_value=2.5,
-            value=1.8,
-            step=0.1,
-            key="beta_c",
-        )
-        asset_c_actual = st.slider(
-            "Asset C Actual Return (%)",
-            min_value=-5.0,
-            max_value=25.0,
-            value=12.0,
-            step=0.5,
-            key="actual_c",
-        )
-
-    assets["Asset A"] = {"beta": asset_a_beta, "actual": asset_a_actual, "color": "red"}
-    assets["Asset B"] = {
-        "beta": asset_b_beta,
-        "actual": asset_b_actual,
-        "color": "purple",
-    }
-    assets["Asset C"] = {
-        "beta": asset_c_beta,
-        "actual": asset_c_actual,
-        "color": "orange",
-    }
+    for column, (letter, beta_default, actual_default, colour) in zip(
+        st.columns(len(CUSTOM_ASSETS)), CUSTOM_ASSETS, strict=True
+    ):
+        with column:
+            beta = st.slider(
+                f"Asset {letter} Beta",
+                min_value=-0.5,
+                max_value=2.5,
+                value=beta_default,
+                step=0.1,
+                key=f"beta_{letter.lower()}",
+            )
+            actual = st.slider(
+                f"Asset {letter} Actual Return (%)",
+                min_value=-5.0,
+                max_value=25.0,
+                value=actual_default,
+                step=0.5,
+                key=f"actual_{letter.lower()}",
+            )
+        custom_assets.append(Asset(f"Asset {letter}", beta, actual, colour))
+    assets += custom_assets
 
 # Generate SML line
 betas = np.linspace(-0.5, 2.5, 100)
@@ -208,36 +186,29 @@ ax.plot(
     label="Security Market Line (SML)",
 )
 
-# The two benchmarks lie on the line by definition, so are drawn differently
-BENCHMARKS = ("Market Portfolio", "Risk-Free Asset")
-
-# Plot assets
-for name, asset in assets.items():
-    beta = asset["beta"]
-    actual = asset["actual"]
-    expected = capm_expected_return(beta, risk_free_rate, market_return)
-    alpha = jensens_alpha(actual, beta, risk_free_rate, market_return)
+# Plot assets. The two benchmarks lie on the line by definition, so are drawn
+# differently
+for asset in assets:
+    expected = capm_expected_return(asset.beta, risk_free_rate, market_return)
+    alpha = jensens_alpha(asset.actual, asset.beta, risk_free_rate, market_return)
 
     # Plot actual position
-    is_benchmark = name in BENCHMARKS
-    marker = "o" if is_benchmark else "s"
-    size = 150 if is_benchmark else 120
     ax.scatter(
-        [beta],
-        [actual],
-        color=asset["color"],
-        s=size,
+        [asset.beta],
+        [asset.actual],
+        color=asset.colour,
+        s=150 if asset.is_benchmark else 120,
         zorder=5,
-        marker=marker,
-        label=f"{name} (β={beta:.1f})",
+        marker="o" if asset.is_benchmark else "s",
+        label=f"{asset.name} (β={asset.beta:.1f})",
     )
 
     # Draw vertical line to SML if there's alpha
-    if abs(alpha) > 0.1 and not is_benchmark:
+    if abs(alpha) > ALPHA_THRESHOLD and not asset.is_benchmark:
         ax.plot(
-            [beta, beta],
-            [actual, expected],
-            color=asset["color"],
+            [asset.beta, asset.beta],
+            [asset.actual, float(expected)],
+            color=asset.colour,
             linestyle="--",
             alpha=0.5,
             linewidth=1.5,
@@ -261,7 +232,7 @@ ax.grid(True, alpha=0.3)
 
 # Set axis limits, wide enough to show every asset as well as the line
 ax.set_xlim(-0.6, 2.6)
-actual_returns = [asset["actual"] for asset in assets.values()]
+actual_returns = [asset.actual for asset in assets]
 y_min = min(risk_free_rate - 2, *expected_returns, *actual_returns) - 2
 y_max = max(*expected_returns, *actual_returns) + 3
 ax.set_ylim(y_min, y_max)
@@ -293,25 +264,19 @@ with st.expander(label="Alpha Formula", expanded=False):
 if show_custom_assets:
     st.markdown("**Alpha Analysis for Custom Assets**")
 
-    cols = st.columns(3)
-    custom_assets = ["Asset A", "Asset B", "Asset C"]
+    for column, asset in zip(st.columns(3), custom_assets, strict=True):
+        expected = capm_expected_return(asset.beta, risk_free_rate, market_return)
+        alpha = jensens_alpha(asset.actual, asset.beta, risk_free_rate, market_return)
 
-    for i, name in enumerate(custom_assets):
-        asset = assets[name]
-        beta = asset["beta"]
-        actual = asset["actual"]
-        expected = capm_expected_return(beta, risk_free_rate, market_return)
-        alpha = jensens_alpha(actual, beta, risk_free_rate, market_return)
-
-        with cols[i]:
-            st.markdown(f"**{name}**")
-            st.metric("Beta", f"{beta:.2f}")
+        with column:
+            st.markdown(f"**{asset.name}**")
+            st.metric("Beta", f"{asset.beta:.2f}")
             st.metric("CAPM Expected Return", f"{expected:.2f}%")
-            st.metric("Actual Return", f"{actual:.2f}%")
+            st.metric("Actual Return", f"{asset.actual:.2f}%")
 
-            if alpha > 0.1:
+            if alpha > ALPHA_THRESHOLD:
                 st.success(f"Alpha: +{alpha:.2f}% (Undervalued)")
-            elif alpha < -0.1:
+            elif alpha < -ALPHA_THRESHOLD:
                 st.error(f"Alpha: {alpha:.2f}% (Overvalued)")
             else:
                 st.info(f"Alpha: {alpha:.2f}% (Fairly Valued)")

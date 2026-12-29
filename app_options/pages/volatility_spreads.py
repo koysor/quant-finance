@@ -16,7 +16,11 @@ from quant_finance.options.payoffs import (
     strategy_risk,
     time_butterfly_payoff,
 )
-from quant_finance.pricing.black_scholes import black_scholes_call, black_scholes_price
+from quant_finance.pricing.black_scholes import (
+    OptionType,
+    black_scholes_call,
+    black_scholes_price,
+)
 from quant_finance.pricing.parity import parity_difference
 
 st.set_page_config(page_title="Volatility Spreads", page_icon="📈", layout="wide")
@@ -39,7 +43,7 @@ SAME_EXPIRY = {
 }
 
 
-def premium_input(label: str, option_type: str, strike: float) -> float:
+def premium_input(label: str, option_type: OptionType, strike: float) -> float:
     """Premium input defaulting to the Black-Scholes price of the option."""
     fair = float(
         black_scholes_price(
@@ -473,6 +477,7 @@ def show_ratio_spread() -> None:
         upper_premium = premium_input("Upper Call Premium", "call", upper_strike)
 
     warn_if_arbitrage([lower_strike, upper_strike], [lower_premium, upper_premium])
+    warn_if_unordered([lower_strike, upper_strike])
 
     buy_qty, sell_qty = RATIOS[ratio]
 

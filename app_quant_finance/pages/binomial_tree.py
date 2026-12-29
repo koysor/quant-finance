@@ -1,4 +1,5 @@
 import math
+from typing import Literal
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -16,7 +17,7 @@ from quant_finance.pricing.binomial import (
     digital_call_payoff,
     terminal_distribution,
 )
-from quant_finance.pricing.black_scholes import black_scholes_price
+from quant_finance.pricing.black_scholes import OptionType, black_scholes_price
 
 st.set_page_config(page_title="The Binomial Tree", page_icon="📊", layout="wide")
 st.header("The Binomial Tree")
@@ -578,9 +579,23 @@ def show_real_world_vs_risk_neutral() -> None:
         )
 
 
+# What the convergence chart can compare: the digital call has its own formula
+type ConvergenceKind = OptionType | Literal["digital call"]
+CONVERGENCE_KINDS: dict[str, ConvergenceKind] = {
+    "Put": "put",
+    "Digital call": "digital call",
+}
+
+
 @st.cache_data
 def convergence_errors(
-    S: float, K: float, T: float, r: float, sigma: float, q: float, kind: str
+    S: float,
+    K: float,
+    T: float,
+    r: float,
+    sigma: float,
+    q: float,
+    kind: ConvergenceKind,
 ) -> tuple[float, np.ndarray]:
     """Black–Scholes price and |tree − Black–Scholes| for N = 1, ..., 200."""
     if kind == "digital call":
@@ -690,7 +705,7 @@ def show_continuous_limit() -> None:
         plt.close(fig)
 
     # Power calls have no Black–Scholes formula here, so they fall back to a call
-    kind = {"Put": "put", "Digital call": "digital call"}.get(payoff_name, "call")
+    kind = CONVERGENCE_KINDS.get(payoff_name, "call")
     st.write(
         f"Error against Black–Scholes for a European {kind} as the number of steps grows, on log "
         "scales so that an error proportional to $1/N$ is a straight line.  Odd and even $N$ are in "

@@ -36,6 +36,7 @@ st.info(
 def load_yields(
     maturities: tuple[str, ...] | None, start: dt.date, end: dt.date
 ) -> pd.DataFrame:
+    """Treasury par yields over a date range, cached for six hours."""
     return fetch_treasury_par_yields(
         list(maturities) if maturities else None, start, end
     )

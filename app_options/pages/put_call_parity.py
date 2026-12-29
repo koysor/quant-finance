@@ -504,7 +504,7 @@ def show_values_before_expiry() -> None:
 
     call_values = black_scholes_call(S_range, K_pre, T_pre, r_pre, sigma_pre)
     put_values = black_scholes_put(S_range, K_pre, T_pre, r_pre, sigma_pre)
-    PV_K_pre = present_value(K_pre, r_pre, T_pre)
+    PV_K_pre = float(present_value(K_pre, r_pre, T_pre))
 
     portfolio_A_pre = call_values + PV_K_pre
     portfolio_B_pre = put_values + S_range

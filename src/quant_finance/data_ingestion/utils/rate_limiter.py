@@ -45,7 +45,7 @@ class TokenBucketLimiter:
         self.tokens_per_second = tokens_per_second
         self.bucket_size = bucket_size
         self.tokens = float(bucket_size)
-        self.last_update = time.time()
+        self.last_update = time.monotonic()
         self._lock = threading.Lock()
 
     def _refill_tokens(self) -> None:
@@ -53,7 +53,7 @@ class TokenBucketLimiter:
 
         Called internally before each token acquisition.
         """
-        now = time.time()
+        now = time.monotonic()
         elapsed = now - self.last_update
 
         # Add tokens based on elapsed time
@@ -76,7 +76,7 @@ class TokenBucketLimiter:
             True if tokens acquired, False if not (only when blocking=False)
 
         Raises:
-            ValueError: If tokens is not positive
+            ValueError: If tokens is not positive or exceeds bucket_size
             TimeoutError: If timeout exceeded while waiting
 
         Example:
@@ -87,8 +87,11 @@ class TokenBucketLimiter:
         """
         if tokens <= 0:
             raise ValueError("tokens must be positive")
+        # The bucket never holds more than bucket_size, so this would never return
+        if tokens > self.bucket_size:
+            raise ValueError("tokens must not exceed bucket_size")
 
-        start_time = time.time()
+        start_time = time.monotonic()
 
         while True:
             with self._lock:
@@ -113,7 +116,7 @@ class TokenBucketLimiter:
 
                 # Check timeout
                 if timeout is not None:
-                    elapsed = time.time() - start_time
+                    elapsed = time.monotonic() - start_time
                     if elapsed >= timeout:
                         raise TimeoutError(
                             f"Failed to acquire {tokens} token(s) within {timeout}s"
@@ -125,8 +128,8 @@ class TokenBucketLimiter:
 
                 # Limit wait time for timeout checking
                 if timeout is not None:
-                    remaining_time = timeout - (time.time() - start_time)
-                    wait_time = min(wait_time, remaining_time)
+                    remaining_time = timeout - (time.monotonic() - start_time)
+                    wait_time = max(min(wait_time, remaining_time), 0.0)
 
             # Sleep outside the lock
             logger.debug(f"Waiting {wait_time:.2f}s for tokens to refill")
@@ -188,7 +191,7 @@ class TokenBucketLimiter:
         """
         with self._lock:
             self.tokens = float(self.bucket_size)
-            self.last_update = time.time()
+            self.last_update = time.monotonic()
             logger.debug("Rate limiter reset to full capacity")
 
     def __repr__(self) -> str:
