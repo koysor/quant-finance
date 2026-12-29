@@ -59,8 +59,8 @@ def _(mo):
             positive.
 
             The function below does this for many paths at once.
-            `np.random.standard_normal((n_steps, n_paths))` draws one $Z_t$ for every
-            step of every path.
+            `rng.standard_normal((n_steps, n_paths))` draws one $Z_t$ for every step
+            of every path.
             """),
         ]
     )
@@ -69,7 +69,13 @@ def _(mo):
 @app.cell
 def _(mo, np):
     def simulate_gbm(
-        S0: float, mu: float, sigma: float, T: float, dt: float, n_paths: int
+        S0: float,
+        mu: float,
+        sigma: float,
+        T: float,
+        dt: float,
+        n_paths: int,
+        seed: int,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Simulate Geometric Brownian Motion paths.
 
@@ -87,19 +93,22 @@ def _(mo, np):
             Length of one time step in years.
         n_paths : int
             Number of paths.
+        seed : int
+            Seed for the random numbers.
 
         Returns
         -------
         tuple of numpy.ndarray
             The time points, and the prices with shape (n_steps + 1, n_paths).
         """
-        n_steps = int(T / dt)
+        n_steps = round(T / dt)
         t = np.linspace(0, T, n_steps + 1)
         paths = np.zeros((n_steps + 1, n_paths))
         paths[0] = S0
 
         # All the random shocks at once: one for each step of each path
-        Z = np.random.standard_normal((n_steps, n_paths))
+        rng = np.random.default_rng(seed)
+        Z = rng.standard_normal((n_steps, n_paths))
 
         for i in range(1, n_steps + 1):
             paths[i] = paths[i - 1] * np.exp(
@@ -148,8 +157,8 @@ def _(mo, mu_slider, np, seed_input, sigma_slider, simulate_gbm, years_slider):
     n_paths = 2_000
 
     # The box is None while empty
-    np.random.seed(int(seed_input.value if seed_input.value is not None else 42))
-    t, paths = simulate_gbm(S0, mu, sigma, T, dt, n_paths)
+    seed = 42 if seed_input.value is None else int(seed_input.value)
+    t, paths = simulate_gbm(S0, mu, sigma, T, dt, n_paths, seed)
 
     mo.show_code()
     return S0, T, mu, n_paths, paths, sigma, t

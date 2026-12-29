@@ -472,13 +472,15 @@ def _(exact_distribution, matched_probabilities, mo, np):
 @app.cell
 def _(mo, norm, np, plt, price_call, stretch_slider, volatility_slider):
     _sigma = volatility_slider.value
-    _d1 = (0.05 + _sigma**2 / 2) / _sigma
-    black_scholes_price = 100 * norm.cdf(_d1) - 100 * np.exp(-0.05) * norm.cdf(
+    # An at-the-money call with one year to expiry
+    _spot, _strike, _rate = 100.0, 100.0, 0.05
+    _d1 = (np.log(_spot / _strike) + _rate + _sigma**2 / 2) / _sigma
+    black_scholes_price = _spot * norm.cdf(_d1) - _strike * np.exp(-_rate) * norm.cdf(
         _d1 - _sigma
     )
     _step_counts = np.arange(10, 201)
     _prices = [
-        price_call(100, 100, 0.05, _sigma, stretch_slider.value, _n)
+        price_call(_spot, _strike, _rate, _sigma, stretch_slider.value, _n)
         for _n in _step_counts
     ]
     _fig, _ax = plt.subplots(figsize=(10, 4.5))

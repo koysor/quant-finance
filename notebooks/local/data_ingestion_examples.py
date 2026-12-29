@@ -251,10 +251,9 @@ def _(equity_fetcher, mo):
             "Market Cap": f"${info.get('marketCap', 0):,.0f}",
             "Trailing P/E": f"{info.get('trailingPE', 'N/A')}",
             "Forward P/E": f"{info.get('forwardPE', 'N/A')}",
+            # yfinance gives this one in percent; the other ratios are decimals
             "Dividend Yield": (
-                f"{info.get('dividendYield', 0):.2%}"
-                if info.get("dividendYield")
-                else "N/A"
+                f"{info['dividendYield']:.2f}%" if info.get("dividendYield") else "N/A"
             ),
             "Beta": f"{info.get('beta', 'N/A')}",
             "52-Week Change": (
@@ -464,7 +463,8 @@ def _(
             _exp = expirations[1] if len(expirations) > 1 else expirations[0]
             greeks_calls, _ = options_fetcher.fetch_option_chain("AAPL", _exp)
             _spot = equity_fetcher.fetch_realtime_quote("AAPL")["price"]
-            _T = (datetime.strptime(_exp, "%Y-%m-%d") - datetime.now()).days / 365
+            _expiry = datetime.strptime(_exp, "%Y-%m-%d").date()
+            _T = (_expiry - datetime.now().date()).days / 365
             _args = (_spot, greeks_calls["Strike"], _T, 0.04)
             greeks_calls["Delta"] = black_scholes_delta(
                 *_args, greeks_calls["ImpliedVolatility"]

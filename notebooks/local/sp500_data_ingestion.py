@@ -27,13 +27,15 @@ def _(mo):
 
 @app.cell
 def _(mo):
+    from datetime import date
+
     # Date input controls
     start_date = mo.ui.date(
-        value="2020-01-01", label="Start Date", start="2000-01-01", stop="2025-12-31"
+        value="2020-01-01", label="Start Date", start="2000-01-01", stop=date.today()
     )
 
     end_date = mo.ui.date(
-        value="2025-12-31", label="End Date", start="2000-01-01", stop="2025-12-31"
+        value=date.today(), label="End Date", start="2000-01-01", stop=date.today()
     )
 
     mo.md(f"""
@@ -159,7 +161,6 @@ def _(df_sp500, fetch_button):
     # Display the data table
     data_display = None
     if fetch_button.value and df_sp500 is not None:
-        # Show first and last 10 rows
         data_display = df_sp500
 
     data_display
@@ -183,7 +184,7 @@ def _(df_sp500, fetch_button, mo, plt):
         plt.tight_layout()
 
         chart_output = mo.md(f"""
-            ## Visualization
+            ## Visualisation
 
             {mo.as_html(fig)}
             """)
