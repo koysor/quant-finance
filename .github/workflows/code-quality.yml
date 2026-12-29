@@ -36,6 +36,9 @@ jobs:
     - name: Check types with mypy
       run: uv run mypy src/quant_finance
 
+    - name: Check types in the Streamlit pages with mypy
+      run: uv run mypy --check-untyped-defs app_*/
+
   docs:
     runs-on: ubuntu-latest
 

@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Literal
 
 import numpy as np
@@ -187,23 +188,51 @@ def strategy_risk(legs: Iterable[OptionLeg], net_premium: float = 0.0) -> Strate
     max_profit = np.inf if tail_slope > 0 else values.max()
     worst = -np.inf if tail_slope < 0 else values.min()
 
-    # Rounding noise in the premiums must not create or hide a sign change
-    signs = np.sign(np.round(values, 9))
-    break_evens = []
-    for i in range(len(prices) - 1):
-        if signs[i] * signs[i + 1] < 0:
-            share = values[i] / (values[i] - values[i + 1])
-            break_evens.append(prices[i] + share * (prices[i + 1] - prices[i]))
-        elif i > 0 and signs[i] == 0 and signs[i - 1] * signs[i + 1] < 0:
-            break_evens.append(prices[i])
-    if signs[-1] * np.sign(tail_slope) < 0:
-        break_evens.append(prices[-1] - values[-1] / tail_slope)
-
     return StrategyRisk(
         max_profit=float(max_profit),
-        max_loss=float(max(-worst, 0.0)),
-        break_evens=tuple(float(price) for price in break_evens),
+        # max(-0.0, 0.0) is -0.0, which would be shown as "-0.00"
+        max_loss=abs(float(max(-worst, 0.0))),
+        break_evens=_sign_changes(prices, values, float(tail_slope)),
     )
+
+
+def _sign_changes(
+    prices: NDArray[np.float64], values: NDArray[np.float64], tail_slope: float
+) -> tuple[float, ...]:
+    """Stock prices at which a piecewise-linear profit changes sign.
+
+    Args:
+        prices: Zero and every strike, in ascending order
+        values: Profit at each of those prices
+        tail_slope: Slope of the profit above the highest strike
+
+    Returns:
+        The break-even prices, in ascending order. Where the profit is zero
+        over a whole interval between a loss and a profit, both of its ends
+    """
+    if tail_slope != 0:
+        # One more point beyond the last strike, far enough out to have crossed
+        # zero if the profit ever does; the line is straight, so this is exact
+        beyond = prices[-1] + 1.0 + 2.0 * abs(values[-1] / tail_slope)
+        value_beyond = values[-1] + tail_slope * (beyond - prices[-1])
+        prices = np.append(prices, beyond)
+        values = np.append(values, value_beyond)
+
+    # Rounding noise in the premiums must not create or hide a sign change
+    signs = np.sign(np.round(values, 9))
+    break_evens: list[float] = []
+    for low, high in pairwise(np.flatnonzero(signs)):
+        if signs[low] == signs[high]:
+            continue
+        if high == low + 1:
+            share = values[low] / (values[low] - values[high])
+            break_evens.append(
+                float(prices[low] + share * (prices[high] - prices[low]))
+            )
+        else:
+            first, last = float(prices[low + 1]), float(prices[high - 1])
+            break_evens.extend([first] if first == last else [first, last])
+    return tuple(break_evens)
 
 
 def time_butterfly_payoff(

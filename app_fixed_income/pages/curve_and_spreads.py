@@ -35,11 +35,13 @@ st.write(
 
 @st.cache_data(ttl=6 * 3600, show_spinner="Downloading from the Bank of England...")
 def load_gilt_curves() -> pd.DataFrame:
+    """This month's gilt spot curves, cached for six hours."""
     return fetch_gilt_spot_curves()
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner="Downloading yields from FRED...")
 def load_treasury_yields(start: dt.date, end: dt.date) -> pd.DataFrame:
+    """Treasury par yields over a date range, cached for six hours."""
     return fetch_treasury_par_yields(start=start, end=end)
 
 

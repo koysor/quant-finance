@@ -28,3 +28,9 @@ repos:
         language: system
         types_or: [python, pyi]
         pass_filenames: false
+      - id: mypy-pages
+        name: mypy (Streamlit pages)
+        entry: uv run python -m mypy --check-untyped-defs app_quant_finance app_options app_fixed_income app_portfolio_management
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false

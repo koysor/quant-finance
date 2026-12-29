@@ -23,6 +23,7 @@ The argument uses no model: there is no volatility and no distribution of \(S_T\
 
 ## Uses
 
+- `present_value` discounts an amount at a continuously compounded rate.
 - `parity_difference` returns \((C + K e^{-rT}) - (P + S e^{-qT})\). A value far from zero, beyond bid-ask spreads and borrowing costs, points to an arbitrage or bad data.
 - `implied_call` and `implied_put` rearrange parity to price one option from the other.
 - For American options on a stock without dividends, parity becomes a pair of inequalities, \(S - K \le C - P \le S - K e^{-rT}\), and these functions do not apply.

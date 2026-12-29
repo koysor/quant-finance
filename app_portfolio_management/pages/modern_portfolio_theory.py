@@ -246,19 +246,24 @@ st.write(
     f"**{weighted_avg_risk:.2f}%**."
 )
 st.write(
-    f"Due to imperfect correlation (ρ = {rho:.2f}), the actual portfolio risk is "
-    f"**{min_var_risk:.2f}%**, a reduction of **{diversification_benefit:.2f}%**."
+    f"At ρ = {rho:.2f} the actual portfolio risk is **{min_var_risk:.2f}%**, a reduction "
+    f"of **{diversification_benefit:.2f}%**."
 )
 
-if rho < 1:
-    st.success(
-        f"Diversification benefit: {diversification_benefit:.2f} percentage points "
-        f"of risk reduction"
-    )
-else:
+if rho == 1:
     st.warning(
         "With perfect correlation (ρ = 1), there is no diversification benefit. "
         "The efficient frontier becomes a straight line between the two assets."
+    )
+elif diversification_benefit < 0.005:
+    st.info(
+        "The lowest-risk portfolio here holds only one asset, so mixing them does not "
+        "reduce risk below that asset's. A lower correlation would."
+    )
+else:
+    st.success(
+        f"Diversification benefit: {diversification_benefit:.2f} percentage points "
+        f"of risk reduction"
     )
 
 

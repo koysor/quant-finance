@@ -1,6 +1,8 @@
 import streamlit as st
+from streamlit.delta_generator import DeltaGenerator
 
 from quant_finance.pricing.black_scholes import (
+    OptionType,
     black_scholes_d1_d2,
     black_scholes_price,
 )
@@ -175,7 +177,11 @@ with col3:
     dividend = st.slider("Dividend Yield (q, %)", 0.0, 10.0, 0.0, 0.25) / 100
 
 call_col, put_col = st.columns(2)
-for column, option_type in ((call_col, "call"), (put_col, "put")):
+columns_by_type: tuple[tuple[DeltaGenerator, OptionType], ...] = (
+    (call_col, "call"),
+    (put_col, "put"),
+)
+for column, option_type in columns_by_type:
     price = black_scholes_price(
         spot, strike, expiry, rate, sigma, dividend, option_type=option_type
     )

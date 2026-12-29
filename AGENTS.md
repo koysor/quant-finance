@@ -91,8 +91,9 @@ uv run ruff check .
 uv run ruff format --check .
 uv run ruff check .
 
-# Type check the library (matches CI)
+# Type check the library and the pages (matches CI)
 uv run mypy src/quant_finance
+uv run mypy --check-untyped-defs app_*/
 
 # Pre-commit hooks (run detect-secrets, ruff and mypy on commit)
 uv run pre-commit install        # Setup hooks (already done)
@@ -110,13 +111,13 @@ docker compose -f docker/docker-compose.yml up --build
 
 ### CI/CD
 - **GitHub Actions** workflows:
-  - `code-quality.yml` - Validates ruff formatting, ruff linting and mypy types, and builds the docs with `scripts/build_docs.sh`, on push/PR
+  - `code-quality.yml` - Validates ruff formatting, ruff linting and mypy types (library and pages), and builds the docs with `scripts/build_docs.sh`, on push/PR
   - `tests.yml` - Runs pytest with coverage (the build fails below 70%); called by `deploy-ec2.yml`
   - `deploy-ec2.yml` - On push/PR, runs `tests.yml`, then builds Docker images and (not for PRs) deploys to EC2; a failing test stops the build and deploy. A push to `main` that changes only notebooks, the library docs (`docs/`, `zensical.toml`, `scripts/build_docs.sh`), tests or Markdown is not deployed
   - `deploy-marimo.yml` - Exports marimo notebooks to WASM, builds the library docs into `/docs/`, and deploys both to GitHub Pages, with the hand-written `landing/index.html` as the front page (`tests/test_landing_page.py` checks its links). On a push to `main` it runs only when the notebooks, `landing/`, `docs/`, `src/`, the docs or dependency files, or the workflow change
   - `ec2-disk-report.yml` - Manual only: read-only disk usage report for the EC2 host (filesystems, Docker, journal, largest directories)
   - `ec2-disk-cleanup.yml` - Manual only: trims the systemd journal and caps it at 100M, clears the dnf cache, and removes unused Docker volumes except `caddy_data`
-- **Pre-commit hooks** - Local code quality enforcement (detect-secrets, ruff check, ruff format, mypy on the library)
+- **Pre-commit hooks** - Local code quality enforcement (detect-secrets, ruff check, ruff format, mypy on the library and the pages)
 
 ### Environment
 - Python 3.14 required (see `.python-version`)
@@ -203,6 +204,7 @@ These apply to all new code and to any code you change. The reader to write for 
 
 ### Streamlit pages (`app_*/pages/`)
 
+- Pages type check with `mypy --check-untyped-defs`; every function has type hints and a docstring
 - Order: imports, `st.set_page_config(layout="wide", page_icon=...)`, constants, helper functions, then the page itself
 - A short page runs top to bottom. A page with several sections or tabs puts each in its own `show_<section>()` function with a one-line docstring, and calls them in order at the bottom
 - Calculations come from `quant_finance`, so they can be tested; plotting, widgets and one-line statistics stay in the page
@@ -222,6 +224,7 @@ Run what CI runs and fix every failure:
 uv run ruff format .
 uv run ruff check .
 uv run mypy src/quant_finance
+uv run mypy --check-untyped-defs app_*/
 uv run pytest
 scripts/build_docs.sh   # if you changed the library or docs/
 ```

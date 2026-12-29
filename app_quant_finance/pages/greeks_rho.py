@@ -11,6 +11,8 @@ from quant_finance.pricing.black_scholes_latex import d1_latex, d2_latex
 
 st.set_page_config(page_title="The Greeks - Rho", page_icon="📊", layout="wide")
 
+OPTION_TYPES: tuple[OptionType, ...] = ("call", "put")
+
 
 def show_substituted_formulae(
     spot: float,
@@ -84,7 +86,7 @@ with st.expander(label="Black-Scholes Rho", expanded=False):
 
 st.markdown("#### Interactive Example")
 
-option_type = st.radio("Option Type", ["call", "put"], horizontal=True)
+option_type = st.radio("Option Type", OPTION_TYPES, horizontal=True)
 
 col1, col2, col3 = st.columns(3)
 with col1:

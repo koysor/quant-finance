@@ -178,12 +178,13 @@ class EquityFetcher(BaseFetcher):
         Args:
             symbol: Stock ticker (e.g., 'AAPL', 'MSFT', '^GSPC')
             start_date: Start date in YYYY-MM-DD format
-            end_date: End date in YYYY-MM-DD format
+            end_date: End date in YYYY-MM-DD format, not included
             interval: Data interval ('1m', '5m', '1h', '1d', '1wk', '1mo')
             use_cache: Whether to use cached data if available
 
         Returns:
-            DataFrame with columns: Open, High, Low, Close, Volume, Adj Close
+            DataFrame with columns Open, High, Low, Close and Volume, plus
+            Adj Close when the config turns auto_adjust off
 
         Raises:
             ValidationError: If date range or symbol is invalid
