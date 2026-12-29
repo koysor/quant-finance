@@ -11,7 +11,15 @@ import pytest
 
 NOTEBOOKS_DIR = Path(__file__).parent.parent / "notebooks"
 PUBLISHED_NOTEBOOKS = sorted(NOTEBOOKS_DIR.glob("*.py"))
-BROWSER_SAFE_PACKAGES = {"marimo", "numpy", "pandas", "matplotlib", "scipy", "sympy"}
+BROWSER_SAFE_PACKAGES = {
+    "marimo",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "plotly",
+    "scipy",
+    "sympy",
+}
 
 
 def _imported_packages(path: Path) -> set[str]:
