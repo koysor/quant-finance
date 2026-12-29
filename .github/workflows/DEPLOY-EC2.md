@@ -92,7 +92,7 @@ tests:
   uses: ./.github/workflows/tests.yml
 ```
 
-Runs the pytest suite with coverage. It runs alongside the code quality job, and the build waits for both, so a failing test stops the deploy. Type checking with mypy and the docs build run in `code-quality.yml`, which does not gate the deploy.
+Runs the pytest suite with coverage. It runs alongside the code quality job, and the build waits for both, so a failing test stops the deploy. The code quality job runs ruff and mypy. The docs build runs in `code-quality.yml`, which does not gate the deploy.
 
 ## Job 3: Build
 
@@ -194,7 +194,7 @@ deploy:
 
 All deploys share one concurrency group. When a deploy is already running, a newer one waits for it to finish instead of running alongside it. GitHub keeps at most one deploy waiting: a newer one replaces it, so the newest commit is always the one deployed last.
 
-**Why:** Deploys stop, prune and recreate the containers on a single host. Two at once collide (`Conflict. The container name ... is already in use`), which happened when several pull requests were merged in quick succession.
+**Why:** Deploys prune, pull and recreate the containers on a single host. Two at once collide (`Conflict. The container name ... is already in use`), which happened when several pull requests were merged in quick succession.
 
 ### Pinned to the Commit
 
@@ -228,8 +228,10 @@ The workflow uses the OpenSSH client that is already installed on the GitHub run
   env:
     EC2_HOST: ${{ secrets.EC2_HOST }}
     EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+    EC2_HOST_KEY: ${{ vars.EC2_HOST_KEY }}
   run: |
     install -m 700 -d ~/.ssh
+    printf 'ec2 %s\n' "$EC2_HOST_KEY" > ~/.ssh/known_hosts
     printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2
     chmod 600 ~/.ssh/ec2
     cat >> ~/.ssh/config <<EOF
@@ -260,7 +262,7 @@ Each remote step then sends its script as the ssh command:
 | `EC2_HOST`, `EC2_SSH_KEY` | EC2 address and SSH private key, stored as secrets and passed via `env` |
 | `User ec2-user` | Default user for Amazon Linux |
 | `BatchMode yes` | Fail instead of prompting |
-| `StrictHostKeyChecking accept-new` | Trust the host key on first contact |
+| `StrictHostKeyChecking yes`, `HostKeyAlias ec2` | Connect only to a server holding the key in `EC2_HOST_KEY` |
 | `ConnectTimeout 30`, `ConnectionAttempts 3` | Retry a flaky connection |
 | `ServerAliveInterval 30`, `ServerAliveCountMax 4` | Drop a dead connection instead of hanging |
 | `set -e` | Stop on first error |
@@ -290,23 +292,13 @@ git reset --hard "$IMAGE_TAG"
 
 **Why `reset --hard` to the commit:** Ensures EC2 has exactly the compose file and Caddyfile of the commit whose images are being deployed, even if main has moved on since. Any local modifications are discarded. This prevents "works on my machine" issues where EC2 has stale or modified files.
 
-#### Stop Existing Containers
+#### Keep the Apps Running
 
 ```bash
-docker-compose -f docker-compose.prod.yml down --remove-orphans 2>/dev/null || true
 docker-compose -p docker -f docker-compose.prod.yml down --remove-orphans 2>/dev/null || true
-docker-compose down --remove-orphans 2>/dev/null || true
 ```
 
-| Flag | Purpose |
-|------|---------|
-| `-f docker-compose.prod.yml` | Use production compose file |
-| `-p docker` | Use the project name of earlier deployments |
-| `--remove-orphans` | Remove containers not defined in compose file |
-| `2>/dev/null` | Suppress error messages |
-| `\|\| true` | Don't fail if containers don't exist |
-
-**Why three commands:** They cover containers started from the production file, under the old project name and from the local compose file.
+The running containers are not stopped before the pull. If a pull fails, `set -e` ends the deploy and the old version keeps serving. The one command here removes containers started under the old `docker` project name, which would otherwise hold the ports.
 
 The script then stops and disables nginx if it is installed (Caddy replaced it) and makes sure the `caddy_data` volume exists.
 
@@ -320,7 +312,7 @@ sudo rm -rf /tmp/* 2>/dev/null || true
 
 | Command | Purpose |
 |---------|---------|
-| `docker system prune -af` | Remove all unused images, containers and networks (not volumes, so `caddy_data` and its certificates survive) |
+| `docker system prune -af` | Remove all unused images, containers and networks. Running containers and their images stay, as do volumes, so `caddy_data` and its certificates survive |
 | `docker builder prune -af` | Remove build cache |
 | `rm -rf /tmp/*` | Clear temporary files |
 
@@ -350,7 +342,7 @@ docker pull ghcr.io/koysor/maths-python:latest
 - Easier debugging if a specific image fails to pull
 - All images downloaded before any containers start
 
-Maths Python runs as a separate Compose project, so the prune removes its image too and the deploy pulls it again.
+Maths Python runs as a separate Compose project; the deploy pulls its latest image too.
 
 **Note:** No authentication required because the packages are public.
 
@@ -359,8 +351,11 @@ Maths Python runs as a separate Compose project, so the prune removes its image 
 ```bash
 mkdir -p ~/flashcards-site
 cd docker
-docker-compose -f docker-compose.prod.yml up -d
+docker-compose -f docker-compose.prod.yml up -d --remove-orphans
+docker-compose -f docker-compose.prod.yml up -d --no-deps --force-recreate caddy
 ```
+
+`up -d` recreates only the containers whose image or settings changed. Caddy is recreated every time: git replaces the `Caddyfile` rather than editing it, so a running container would keep the old one.
 
 | Flag | Purpose |
 |------|---------|
@@ -392,6 +387,12 @@ The health check step waits 45 seconds for the apps to start, then:
 |--------|-------------|---------------|
 | `EC2_HOST` | EC2 public IP address | AWS Console → EC2 → Instances |
 | `EC2_SSH_KEY` | Private SSH key (`.pem` file contents) | Created when launching EC2 instance |
+
+One repository variable (Settings → Secrets and variables → Actions → Variables) is also needed:
+
+| Variable | Description | How to get it |
+|----------|-------------|---------------|
+| `EC2_HOST_KEY` | The server's public host key, `ssh-ed25519 AAAA...` | The first two fields of `/etc/ssh/ssh_host_ed25519_key.pub` on the instance. Change it if the instance is rebuilt |
 
 **Best practice:** Rotate SSH keys periodically. Consider using AWS Systems Manager Session Manager instead of SSH keys for better security and auditability.
 

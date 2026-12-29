@@ -20,8 +20,13 @@ jobs:
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          # The server's public host key, as "ssh-ed25519 AAAA..."
+          EC2_HOST_KEY: ${{ vars.EC2_HOST_KEY }}
         run: |
+          : "${EC2_HOST_KEY:?Set the EC2_HOST_KEY repository variable}"
           install -m 700 -d ~/.ssh
+          # Connect only to the server holding this key, whatever its address
+          printf 'ec2 %s\n' "$EC2_HOST_KEY" > ~/.ssh/known_hosts
           printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2
           chmod 600 ~/.ssh/ec2
           cat >> ~/.ssh/config <<EOF
@@ -31,7 +36,8 @@ jobs:
             IdentityFile ~/.ssh/ec2
             IdentitiesOnly yes
             BatchMode yes
-            StrictHostKeyChecking accept-new
+            HostKeyAlias ec2
+            StrictHostKeyChecking yes
             ConnectTimeout 30
             ConnectionAttempts 3
           EOF
