@@ -2,9 +2,39 @@ import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
 
-from quant_finance.pricing.black_scholes import black_scholes_delta
+from quant_finance.pricing.black_scholes import (
+    black_scholes_d1_d2,
+    black_scholes_delta,
+)
+from quant_finance.pricing.black_scholes_latex import d1_latex
 
 st.set_page_config(page_title="The Greeks - Delta", page_icon="📊", layout="wide")
+
+
+def show_substituted_formulae(
+    spot: float,
+    strike: float,
+    expiry: float,
+    rate: float,
+    sigma: float,
+    dividend: float,
+) -> None:
+    """Show the formulae with the example's values substituted in."""
+    args = (spot, strike, expiry, rate, sigma, dividend)
+    d1, _ = black_scholes_d1_d2(*args)
+    call = black_scholes_delta(*args, option_type="call")
+    put = black_scholes_delta(*args, option_type="put")
+    discount = rf"e^{{-{dividend:.4f} \times {expiry:.2f}}}"
+
+    st.latex(d1_latex(*args))
+    st.latex(rf"\Delta_{{\text{{call}}}} = {discount} \, N({d1:.4f}) = {call:.4f}")
+    st.latex(rf"\Delta_{{\text{{put}}}} = -{discount} \, N({-d1:.4f}) = {put:.4f}")
+    st.caption(
+        "Rates and volatility are shown as decimals. Results are calculated from "
+        "unrounded values, so working from the rounded figures can differ slightly."
+    )
+
+
 st.header("The Greeks - Delta")
 
 
@@ -78,6 +108,9 @@ with chart_col:
 with metric_col:
     st.metric("Call Delta", f"{call_delta:.4f}")
     st.metric("Put Delta", f"{put_delta:.4f}")
+
+st.write("The formulae with your values:")
+show_substituted_formulae(spot, strike, expiry, rate, sigma, dividend)
 
 st.write(
     "Delta moves towards 1 (call) or −1 (put) as the option moves into the money, and towards 0 "

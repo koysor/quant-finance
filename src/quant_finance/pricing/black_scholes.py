@@ -86,6 +86,41 @@ def _scalar_if_0d(value: NDArray[np.float64]) -> NDArray[np.float64]:
     return result
 
 
+def black_scholes_d1_d2(
+    S: ArrayLike,
+    K: ArrayLike,
+    T: ArrayLike,
+    r: ArrayLike,
+    sigma: ArrayLike,
+    q: ArrayLike = 0.0,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Calculate d1 and d2, the standardised distances used by the formulae.
+
+    d1 = (ln(S / K) + (r - q + sigma^2 / 2) * T) / (sigma * sqrt(T))
+    d2 = d1 - sigma * sqrt(T)
+
+    Both are dimensionless. When T or sigma is zero they are plus infinity if
+    the discounted spot is above the discounted strike, minus infinity if it
+    is below, and 0 if the two are equal.
+
+    Args:
+        S: Current stock price(s), not negative
+        K: Strike price(s), not negative
+        T: Time(s) to expiry in years; values of zero or below are treated as expired
+        r: Continuously compounded risk-free rate(s)
+        sigma: Annualised volatility or volatilities, not negative
+        q: Continuous dividend yield(s)
+
+    Returns:
+        d1 and d2, with the inputs broadcast against each other
+
+    Raises:
+        ValueError: If S, K or sigma is negative
+    """
+    x = _Inputs(S, K, T, r, sigma, q)
+    return _scalar_if_0d(x.d1), _scalar_if_0d(x.d2)
+
+
 def black_scholes_price(
     S: ArrayLike,
     K: ArrayLike,

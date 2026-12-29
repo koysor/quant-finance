@@ -1,10 +1,61 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+from scipy.stats import norm
 
-from quant_finance.pricing.black_scholes import black_scholes_theta
+from quant_finance.pricing.black_scholes import (
+    OptionType,
+    black_scholes_d1_d2,
+    black_scholes_theta,
+)
+from quant_finance.pricing.black_scholes_latex import d1_latex, d2_latex, density_latex
 
 st.set_page_config(page_title="The Greeks - Theta", page_icon="📊", layout="wide")
+
+
+def show_substituted_formulae(
+    spot: float,
+    strike: float,
+    expiry: float,
+    rate: float,
+    sigma: float,
+    dividend: float,
+    option_type: OptionType,
+) -> None:
+    """Show the formulae with the example's values substituted in."""
+    args = (spot, strike, expiry, rate, sigma, dividend)
+    d1, d2 = black_scholes_d1_d2(*args)
+    density = norm.pdf(d1)
+    theta = black_scholes_theta(*args, option_type=option_type)
+    phi = 1 if option_type == "call" else -1
+    operator = "+" if option_type == "call" else "-"
+
+    st.latex(d1_latex(*args))
+    st.latex(d2_latex(*args))
+    st.latex(density_latex(float(d1)))
+    # Split over lines so that the equation fits the page
+    st.latex(
+        rf"""
+        \begin{{aligned}}
+        \Theta = {{}} & -\frac{{{spot:.2f} \, e^{{-{dividend:.4f} \times {expiry:.2f}}}
+            \times {density:.4f} \times {sigma:.2f}}}{{2 \sqrt{{{expiry:.2f}}}}} \\
+        & {operator} \Big( {dividend:.4f} \times {spot:.2f} \,
+            e^{{-{dividend:.4f} \times {expiry:.2f}}} \, N({phi * d1:.4f}) \\
+        & \qquad - {rate:.4f} \times {strike:.2f} \,
+            e^{{-{rate:.4f} \times {expiry:.2f}}} \, N({phi * d2:.4f}) \Big) \\
+        = {{}} & {theta:.3f}
+        \end{{aligned}}
+        """
+    )
+    st.latex(
+        rf"\text{{Per calendar day}} = \frac{{{theta:.3f}}}{{365}} = {theta / 365:.4f}"
+    )
+    st.caption(
+        "Rates and volatility are shown as decimals. Results are calculated from "
+        "unrounded values, so working from the rounded figures can differ slightly."
+    )
+
+
 st.header("The Greeks - Theta")
 
 
@@ -89,6 +140,9 @@ with metric_col:
     )
     st.metric("Theta per year", f"{value:.3f}")
     st.metric("Theta per calendar day", f"{value / 365:.4f}")
+
+st.write("The formulae with your values:")
+show_substituted_formulae(spot, strike, expiry, rate, sigma, dividend, option_type)
 
 st.write("Near the money, time decay speeds up as expiry approaches.")
 

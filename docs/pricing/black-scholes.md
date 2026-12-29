@@ -42,6 +42,8 @@ P = K e^{-rT} N(-d_2) - S e^{-qT} N(-d_1),
 
 where \(N\) is the standard normal distribution function and \(n\) its density. \(N(d_2)\) is the risk-neutral probability that a call finishes in the money; \(e^{-qT}N(d_1)\) is its delta.
 
+`black_scholes_d1_d2` returns \(d_1\) and \(d_2\) on their own, for showing the working, and `black_scholes_latex` writes the shared steps in LaTeX with numbers substituted in.
+
 ## Greeks
 
 With \(\phi = 1\) for a call and \(\phi = -1\) for a put:
@@ -89,3 +91,5 @@ Hull, J. C. (2022). *Options, Futures, and Other Derivatives*, 11th ed., chapter
 ## API
 
 ::: quant_finance.pricing.black_scholes
+
+::: quant_finance.pricing.black_scholes_latex
