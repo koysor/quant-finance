@@ -69,12 +69,33 @@ The published read-only view hides source, so a calculation is only visible wher
 
 ## Publishing
 
-The deploy workflow picks up every `notebooks/*.py` automatically, publishing `$0.html` (view) and `$0-edit.html` (edit code). Add links in both places:
+The deploy workflow picks up every `notebooks/*.py` automatically, publishing `$0.html` (view) and `$0-edit.html` (edit code). Add links in all three places, placing it on the landing page as described below:
 
+- `landing/index.html` — the front page of the GitHub Pages site (see "Landing page").
 - `notebooks/README.md` — a row in the published notebooks table, keeping it alphabetical:
   `| Title | [View](https://koysor.github.io/quant-finance/$0.html) | [Edit code](https://koysor.github.io/quant-finance/$0-edit.html) |`
 - `README.md` — a bullet in the "Interactive Marimo Notebooks" list:
   `* Title ([view](https://koysor.github.io/quant-finance/$0.html) · [edit code](https://koysor.github.io/quant-finance/$0-edit.html))`
+
+### Landing page
+
+Link the notebook twice in `landing/index.html`:
+
+1. **View** (`$0.html`): under "Notebooks" in the card that matches its subject.
+
+   | Card | Holds |
+   |---|---|
+   | Bond pricing: gilts and Treasuries (Featured) | Bond prices, yields and risk measures |
+   | Zero curves and credit spreads (Featured) | Interest rate curves and spreads |
+   | Options | Option payoffs, pricing and the Greeks |
+   | Random walks and stochastic calculus | Random processes, simulation, stochastic calculus and the distributions of prices and returns |
+   | Portfolio theory | Portfolio risk, return and allocation |
+
+   If the card has no "Notebooks" list yet, add one before its "Method" or "Docs" list. If no card fits, add a card under "Topics" rather than forcing it into one.
+
+2. **Edit code** (`$0-edit.html`): in the "Edit the notebook code" list, keeping it in file name order.
+
+`tests/test_landing_page.py` fails if a notebook is not linked, but it cannot tell whether the link is in the right card.
 
 ## Verification
 

@@ -7,6 +7,7 @@ on:
     # docs (whose API pages come from the docstrings in src/)
     paths:
       - "notebooks/**"
+      - "landing/**"
       - "!notebooks/README.md"
       - "!notebooks/local/**"
       - "docs/**"
@@ -56,49 +57,8 @@ jobs:
           scripts/build_docs.sh
           cp -r site _site/docs
 
-      - name: Create index page
-        run: |
-          cat > _site/index.html << 'EOF'
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Quant Finance Notebooks</title>
-            <style>
-              body { font-family: system-ui, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
-              h1 { color: #333; }
-              ul { list-style: none; padding: 0; }
-              li { margin: 1rem 0; }
-              a { color: #0066cc; text-decoration: none; font-size: 1.1rem; }
-              a:hover { text-decoration: underline; }
-            </style>
-          </head>
-          <body>
-            <h1>Quant Finance Notebooks</h1>
-            <p><a href="docs/">Library documentation</a>: the maths and the API of quant_finance</p>
-            <h2>Live apps</h2>
-            <ul>
-              <li><a href="https://koysor.duckdns.org/quant/">Quantitative Finance</a>: Black-Scholes, the Greeks, binomial trees and simulation</li>
-              <li><a href="https://koysor.duckdns.org/options/">Options</a>: payoffs, put-call parity, the binomial model and volatility spreads</li>
-              <li><a href="https://koysor.duckdns.org/fixed-income/">Fixed Income</a>: bond calculator, zero curves and credit spreads</li>
-              <li><a href="https://koysor.duckdns.org/portfolio/">Portfolio Management</a>: modern portfolio theory and the CAPM</li>
-            </ul>
-            <h2>Notebooks</h2>
-            <p>These run in your browser, with no server.</p>
-            <ul>
-          EOF
-          for notebook in notebooks/*.py; do
-            name=$(basename "$notebook" .py)
-            title=$(echo "$name" | tr '_' ' ' | sed 's/.*/\u&/')
-            echo "      <li>${title}: <a href=\"${name}.html\">View</a> &middot; <a href=\"${name}-edit.html\">Edit code</a></li>" >> _site/index.html
-          done
-          cat >> _site/index.html << 'EOF'
-            </ul>
-            <p><a href="https://github.com/koysor/quant-finance">Source code on GitHub</a></p>
-          </body>
-          </html>
-          EOF
+      - name: Add the landing page
+        run: cp landing/index.html _site/index.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5

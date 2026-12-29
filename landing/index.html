@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Quantitative finance models in Python, with apps and notebooks to explore them.">
+  <title>Quant Finance</title>
+  <style>
+    :root { --bg: #f7f8fa; --card: #fff; --text: #1d2433; --muted: #5b6475; --line: #e1e5ec; --accent: #3949ab; --tint: #eef0fa; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #12151c; --card: #1b1f29; --text: #e8eaf0; --muted: #a3abbd; --line: #2d3342; --accent: #9fa8ff; --tint: #252a3a; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; line-height: 1.5; }
+    main { max-width: 1040px; margin: 0 auto; padding: 2rem 1rem 3rem; }
+    h1 { margin: 0; font-size: 2rem; }
+    h2 { margin: 2.5rem 0 1rem; font-size: 1.25rem; }
+    h3 { margin: 0 0 .25rem; font-size: 1.05rem; }
+    p { margin: .25rem 0 .75rem; color: var(--muted); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+    .card { display: flex; flex-direction: column; padding: 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+    .formula { margin: 0 0 .75rem; padding: .6rem; background: var(--tint); border-radius: 6px; font-family: Cambria, "STIX Two Math", Georgia, serif; text-align: center; overflow-x: auto; white-space: nowrap; }
+    .links ul, .inline { display: flex; flex-wrap: wrap; gap: .15rem 1rem; margin: .15rem 0 .75rem; padding: 0; list-style: none; }
+    .wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+    .label { margin: 0; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Quant Finance</h1>
+      <p>Quantitative finance models in Python, with apps and notebooks to explore them.</p>
+      <nav>
+        <a href="docs/">Library documentation</a>
+        <a href="https://github.com/koysor/quant-finance">Source on GitHub</a>
+      </nav>
+    </header>
+    <section>
+      <h2>Featured</h2>
+      <div class="grid wide">
+        <article class="card">
+          <h3>Bond pricing: gilts and Treasuries</h3>
+          <p>Price and yield, accrued interest, ex-dividend dates, DV01, duration and convexity, checked against 1,399 US Treasury auction prices and published UK gilt syndication results.</p>
+          <div class="formula"><i>P</i> = <i>v<sup>w</sup></i> ( ∑<sub><i>i</i>=0</sub><sup><i>n</i></sup> (100<i>c</i>/<i>f</i>) <i>v<sup>i</sup></i> + 100 <i>v<sup>n</sup></i> )</div>
+          <div class="links">
+            <p class="label">App</p>
+            <ul>
+              <li><a href="https://koysor.duckdns.org/fixed-income/bond_calculator">Bond calculator</a></li>
+            </ul>
+            <p class="label">Notebook</p>
+            <ul>
+              <li><a href="bond_price_and_yield.html">Bond price and yield, explained</a></li>
+            </ul>
+            <p class="label">Method</p>
+            <ul>
+              <li><a href="docs/pricing/bond/">Formulae, conventions and validation</a></li>
+            </ul>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Zero curves and credit spreads</h3>
+          <p>Gilt and Treasury curves from Bank of England and FRED data, and a bond's G-spread, Z-spread and spread DV01 against them, checked against QuantLib.</p>
+          <div class="formula"><i>P</i> = ∑<sub><i>i</i></sub> <i>C<sub>i</sub></i> / (1 + (<i>z</i>(<i>t<sub>i</sub></i>) + <i>s</i>) / <i>f</i>)<sup><i>f t<sub>i</sub></i></sup></div>
+          <div class="links">
+            <p class="label">Apps</p>
+            <ul>
+              <li><a href="https://koysor.duckdns.org/fixed-income/curve_and_spreads">Curves and spreads</a></li>
+              <li><a href="https://koysor.duckdns.org/fixed-income/treasury_yield_curve">US Treasury yield curve</a></li>
+            </ul>
+            <p class="label">Notebook</p>
+            <ul>
+              <li><a href="curve_and_spreads.html">Zero curves and credit spreads, explained</a></li>
+            </ul>
+            <p class="label">Method</p>
+            <ul>
+              <li><a href="docs/rates/curve/">Zero curves</a></li>
+              <li><a href="docs/pricing/spread/">Spread definitions</a></li>
+              <li><a href="docs/rates/treasury/">Treasury yield curve</a></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section>
+      <h2>Topics</h2>
+      <p>Apps run on a server. Notebooks run in your browser; their code can be edited from the list at the bottom.</p>
+      <div class="grid">
+        <article class="card">
+          <h3>Options</h3>
+          <p>Payoffs, pricing models, parity and the Greeks.</p>
+          <div class="formula"><i>C</i> + <i>K e</i><sup>−<i>rT</i></sup> = <i>P</i> + <i>S e</i><sup>−<i>qT</i></sup></div>
+          <div class="links">
+            <p class="label">Apps</p>
+            <ul>
+              <li><a href="https://koysor.duckdns.org/quant/black_scholes">Black-Scholes</a></li>
+              <li><a href="https://koysor.duckdns.org/quant/greeks_delta">Delta</a></li>
+              <li><a href="https://koysor.duckdns.org/quant/greeks_gamma">Gamma</a></li>
+              <li><a href="https://koysor.duckdns.org/quant/greeks_vega">Vega</a></li>
+              <li><a href="https://koysor.duckdns.org/quant/greeks_theta">Theta</a></li>
+              <li><a href="https://koysor.duckdns.org/quant/greeks_rho">Rho</a></li>
+              <li><a href="https://koysor.duckdns.org/quant/binomial_tree">Binomial tree</a></li>
+              <li><a href="https://koysor.duckdns.org/options/binomial_model">Binomial model</a></li>
+              <li><a href="https://koysor.duckdns.org/options/option_payoffs">Option payoffs</a></li>
+              <li><a href="https://koysor.duckdns.org/options/put_call_parity">Put-call parity</a></li>
+              <li><a href="https://koysor.duckdns.org/options/volatility_spreads">Volatility spreads</a></li>
+            </ul>
+            <p class="label">Notebooks</p>
+            <ul>
+              <li><a href="risk_neutral_pricing.html">Risk-neutral pricing</a></li>
+              <li><a href="real_world_pricing.html">Real-world pricing</a></li>
+            </ul>
+            <p class="label">Docs</p>
+            <ul>
+              <li><a href="docs/pricing/black-scholes/">Black-Scholes-Merton</a></li>
+              <li><a href="docs/pricing/binomial/">Binomial trees</a></li>
+              <li><a href="docs/pricing/parity/">Put-call parity</a></li>
+              <li><a href="docs/options/payoffs/">Payoffs and strategies</a></li>
+              <li><a href="docs/options/arbitrage/">Static arbitrage</a></li>
+            </ul>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Random walks and stochastic calculus</h3>
+          <p>From coin-toss steps to geometric Brownian motion and Itô's lemma.</p>
+          <div class="formula"><i>dS<sub>t</sub></i> = μ<i>S<sub>t</sub> dt</i> + σ<i>S<sub>t</sub> dW<sub>t</sub></i></div>
+          <div class="links">
+            <p class="label">Apps</p>
+            <ul>
+              <li><a href="https://koysor.duckdns.org/quant/wiener_process">Wiener process</a></li>
+              <li><a href="https://koysor.duckdns.org/quant/martingales">Martingales</a></li>
+              <li><a href="https://koysor.duckdns.org/quant/monte_carlo_stock_price">Monte Carlo share prices</a></li>
+            </ul>
+            <p class="label">Notebooks</p>
+            <ul>
+              <li><a href="random_walk_to_geometric_brownian_motion.html">Random walk to geometric Brownian motion</a></li>
+              <li><a href="trinomial_walk.html">Trinomial walk</a></li>
+              <li><a href="simulate_geometric_brownian_motion_paths.html">Simulating geometric Brownian motion</a></li>
+              <li><a href="itos_lemma.html">Itô's lemma</a></li>
+              <li><a href="martingales.html">Martingales</a></li>
+              <li><a href="distributions_normal_vs_lognormal.html">Normal and lognormal distributions</a></li>
+            </ul>
+            <p class="label">Docs</p>
+            <ul>
+              <li><a href="docs/stochastic/paths/">Simulated paths</a></li>
+            </ul>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Portfolio theory</h3>
+          <p>Risk, return and the efficient frontier.</p>
+          <div class="formula">E[<i>R<sub>i</sub></i>] = <i>R<sub>f</sub></i> + β<sub><i>i</i></sub> (E[<i>R<sub>m</sub></i>] − <i>R<sub>f</sub></i>)</div>
+          <div class="links">
+            <p class="label">Apps</p>
+            <ul>
+              <li><a href="https://koysor.duckdns.org/portfolio/modern_portfolio_theory">Modern portfolio theory</a></li>
+              <li><a href="https://koysor.duckdns.org/portfolio/portfolio_variance_matrix">Portfolio variance and covariance</a></li>
+              <li><a href="https://koysor.duckdns.org/portfolio/capital_asset_pricing_model">CAPM</a></li>
+            </ul>
+            <p class="label">Docs</p>
+            <ul>
+              <li><a href="docs/portfolio/mpt/">Modern Portfolio Theory</a></li>
+              <li><a href="docs/portfolio/capm/">CAPM</a></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section>
+      <h2>Edit the notebook code</h2>
+      <p>Change and re-run the Python in your browser.</p>
+      <ul class="inline">
+        <li><a href="bond_price_and_yield-edit.html">Bond price and yield</a></li>
+        <li><a href="curve_and_spreads-edit.html">Zero curves and credit spreads</a></li>
+        <li><a href="distributions_normal_vs_lognormal-edit.html">Normal and lognormal distributions</a></li>
+        <li><a href="itos_lemma-edit.html">Itô's lemma</a></li>
+        <li><a href="martingales-edit.html">Martingales</a></li>
+        <li><a href="random_walk_to_geometric_brownian_motion-edit.html">Random walk to geometric Brownian motion</a></li>
+        <li><a href="real_world_pricing-edit.html">Real-world pricing</a></li>
+        <li><a href="risk_neutral_pricing-edit.html">Risk-neutral pricing</a></li>
+        <li><a href="simulate_geometric_brownian_motion_paths-edit.html">Simulating geometric Brownian motion</a></li>
+        <li><a href="trinomial_walk-edit.html">Trinomial walk</a></li>
+      </ul>
+    </section>
+    <footer>
+      <nav>
+        <a href="docs/conventions/">Conventions</a>
+        <a href="docs/data-ingestion/">Data ingestion</a>
+        <a href="docs/references/">References</a>
+        <a href="https://stats.uptimerobot.com/75Jq7PxIkL">App status</a>
+        <a href="https://github.com/koysor/quant-finance">Source code</a>
+      </nav>
+    </footer>
+  </main>
+</body>
+</html>
