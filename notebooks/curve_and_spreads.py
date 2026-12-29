@@ -102,8 +102,9 @@ def _():
 
             We solve the shortest maturity first, then each longer one using those
             already found. This is called **bootstrapping**. Maturities of six months
-            or less pay only once, so their discount factor follows directly. Between
-            maturities, the logarithm of $D(t)$ is taken to be a straight line.
+            or less pay only once, and their yields are **simple interest** rates, so
+            $D(T) = 1 / (1 + y_{\text{par}} T)$. Between maturities, the logarithm of
+            $D(t)$ is taken to be a straight line.
 
             The table also shows each **zero rate**: the single yearly rate,
             compounded twice a year, that gives that discount factor.
@@ -131,8 +132,8 @@ def _():
         times, logs = [0.0], [0.0]
         for maturity, rate in sorted(par_yields.items()):
             if maturity <= 0.5:
-                # A single payment: no earlier discount factors are needed
-                log_factor = -2 * maturity * np.log1p(rate / 2)
+                # A single payment at simple interest: no earlier factors needed
+                log_factor = -np.log1p(rate * maturity)
             else:
                 coupons = np.arange(1, round(2 * maturity) + 1) / 2
 

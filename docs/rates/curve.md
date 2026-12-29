@@ -30,7 +30,11 @@ Between coupon dates the par yield is interpolated in a straight line.
 1 = \frac{y_{\text{par}}(T)}{f}\sum_{k=1}^{fT} D(k/f) + D(T).
 \]
 
-Coupons that fall after the previous maturity are discounted on the interpolated curve, which depends on the unknown \(D(T)\), so each step is solved numerically. Maturities of one coupon period or less are single payments.
+Coupons that fall after the previous maturity are discounted on the interpolated curve, which depends on the unknown \(D(T)\), so each step is solved numerically. Maturities of one coupon period or less are single payments, and their yields are simple interest rates, as the US Treasury quotes bills:
+
+\[
+D(T) = \frac{1}{1 + y_{\text{par}}(T)\,T}.
+\]
 
 The inputs are FRED's constant-maturity yields, which the US Treasury interpolates from traded securities.[^h15] The result is therefore an approximation to the curve, not one fitted to bond prices.
 

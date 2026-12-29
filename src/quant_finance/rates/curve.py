@@ -148,7 +148,8 @@ def bootstrap_par_curve(
     """The zero curve on which every par bond prices at exactly 100.
 
     Maturities are solved one at a time, shortest first. Up to one coupon
-    period, the yield is that of a single payment. Each longer maturity is a
+    period, the yield is a simple interest rate on a single payment, as the
+    US Treasury quotes bills: D(T) = 1 / (1 + yield * T). Each longer maturity is a
     bond paying ``yield / frequency`` each period, and its discount factor is
     the one that prices the bond at par, with coupons after the previous
     maturity discounted on the interpolated curve.
@@ -172,7 +173,8 @@ def bootstrap_par_curve(
     for maturity, rate in sorted(par_yields.items()):
         periods = maturity * frequency
         if periods <= 1 + _TOLERANCE:
-            log_factor = -periods * math.log1p(rate / frequency)
+            # A single payment, quoted as simple interest rather than compounded
+            log_factor = -math.log1p(rate * maturity)
         else:
             count = round(periods)
             if abs(periods - count) > _TOLERANCE:

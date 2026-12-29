@@ -135,19 +135,23 @@ if result.z_spread < 0:
 st.markdown("#### The government curve")
 last = float(cash_flow_times(bond, settlement, holidays)[0][-1])
 horizon = min(curve.end, max(10.0, last + 2))
-times = np.arange(0.5, horizon + 1e-9, 0.5)
+# Every rate on the chart is compounded as often as the bond pays coupons, the
+# basis of its yield and spread. A par yield needs at least one coupon period
+times = np.arange(1 / frequency, horizon + 1e-9, 0.5)
+zero_rates = curve.zero_rate(times, frequency)
 fig, ax = plt.subplots(figsize=(10, 4))
-ax.plot(times, curve.zero_rate(times) * 100, label="Zero rate")
-ax.plot(times, [curve.par_yield(t) * 100 for t in times], label="Par yield")
+ax.plot(times, zero_rates * 100, label="Zero rate")
+ax.plot(times, [curve.par_yield(t, frequency) * 100 for t in times], label="Par yield")
 ax.plot(
     times,
-    (curve.zero_rate(times) + result.z_spread) * 100,
+    (zero_rates + result.z_spread) * 100,
     linestyle="--",
     label="Zero rate plus Z-spread",
 )
 ax.scatter([last], [result.yield_ * 100], color="red", zorder=3, label="Bond yield")
 ax.set_xlabel("Years from settlement")
-ax.set_ylabel("Rate (% a year, compounded twice a year)")
+compounding = "once" if frequency == 1 else "twice"
+ax.set_ylabel(f"Rate (% a year, compounded {compounding} a year)")
 ax.grid(True, alpha=0.3)
 ax.legend()
 st.pyplot(fig)
