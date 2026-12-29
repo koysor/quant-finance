@@ -139,10 +139,10 @@ The apps are deployed on an AWS EC2 t3.micro instance (2 vCPU burstable, 1 GiB R
 ### Update Deployed Apps (Automated - Recommended)
 
 Simply push to the `main` branch. GitHub Actions will:
-1. Build Docker images on GitHub runners
-2. Push images to GHCR
-3. SSH into EC2 and pull the new images
-4. Restart containers with the updated images via Caddy
+1. Build the Docker images on GitHub runners and push them to GHCR
+2. Start each image and run its pages
+3. SSH into EC2, pull the new images and restart the containers
+4. Check the apps on the server and at their public URLs, rolling back if a check fails
 
 ```bash
 git push origin main
@@ -158,15 +158,11 @@ cd ~/quant-finance
 git pull
 cd docker
 docker volume create caddy_data 2>/dev/null || true
-docker-compose -f docker-compose.prod.yml down
-docker pull ghcr.io/koysor/quant-finance/quant-finance:latest
-docker pull ghcr.io/koysor/quant-finance/options:latest
-docker pull ghcr.io/koysor/quant-finance/fixed-income:latest
-docker pull ghcr.io/koysor/quant-finance/portfolio-management:latest
-docker pull ghcr.io/koysor/maths-python:latest
-docker pull caddy:2-alpine
+docker-compose -f docker-compose.prod.yml pull
 docker-compose -f docker-compose.prod.yml up -d
 ```
+
+This starts the newest images built from main. To run a particular build, check out its commit and set `IMAGE_TAG` to the full SHA for both `docker-compose` commands. Maths Python is deployed from its own repository.
 
 ## GitHub Container Registry (GHCR)
 
@@ -202,7 +198,7 @@ By building on GitHub's runners (which have 7GB RAM and fast CPUs) and pushing t
 
 Each image is tagged with:
 - `latest` - Updated by every deploy from the `main` branch
-- `<sha>` - Git commit SHA for traceability (e.g., `b9a30ea`)
+- `<sha>` - The full Git commit SHA; deploys use this tag
 
 ## CI/CD with GitHub Actions
 
@@ -233,30 +229,13 @@ Automatic deployment on a push to `main`, unless it changes only notebooks, the 
 
 The workflow at `.github/workflows/deploy-ec2.yml`:
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                         GitHub Actions Pipeline                          │
-├─────────────────────────────────────────────────────────────────────────┤
-│  1. Checks            Ruff linting and formatting, and pytest            │
-│         ↓                                                                │
-│  2. Build Base        Build shared base image (Python deps + src/)       │
-│     (GitHub Runner)   Push to ghcr.io/koysor/quant-finance/base         │
-│         ↓                                                                │
-│  3. Build & Push      Build 4 thin app images in parallel                │
-│     (GitHub Runner)   Push to ghcr.io/koysor/quant-finance/*            │
-│         ↓                                                                │
-│  4. Deploy            SSH to EC2, pull base + app images + Caddy         │
-│     (EC2)             docker-compose -f docker-compose.prod.yml up       │
-│         ↓                                                                │
-│  5. Health Check      Verify all apps + Caddy are responding             │
-└─────────────────────────────────────────────────────────────────────────┘
-```
+1. **Checks** - Ruff, mypy and the pytest suite; a failure stops the build and deploy
+2. **Build** - The shared base image and four app images, in one [bake](docker-bake.hcl) run, pushed to GHCR
+3. **Start the images** - Each app image is started and every page run inside it ([`smoke_pages.py`](smoke_pages.py))
+4. **Deploy to EC2** - [`deploy.sh`](deploy.sh) pulls the images, then restarts the containers; one deploy at a time
+5. **Health checks** - On the server and at the public URLs; a failure rolls back to the previous images
 
-1. **Checks** - Ruff linting and formatting, and the pytest suite, run on GitHub runners; a failure stops the build and deploy (mypy and the docs build run in `code-quality.yml`)
-2. **Build base image** - Shared base image with Python deps and `src/` modules, pushed to GHCR
-3. **Build and push** - Four thin app Docker images built in parallel on GitHub runners, pushed to GHCR
-4. **Deploy to EC2** - SSH into EC2, pull base image first (app images share its layers), then app images + Caddy
-5. **Health checks** - Verify all Streamlit apps and Caddy reverse proxy are responding
+[DEPLOY-EC2.md](../.github/workflows/DEPLOY-EC2.md) explains each step, the rollback and the uptime check.
 
 ### Production vs Local Docker Compose
 
