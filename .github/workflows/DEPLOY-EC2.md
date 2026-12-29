@@ -7,7 +7,7 @@ This document explains the `deploy-ec2.yml` GitHub Actions workflow.
 The workflow automates the deployment of four Streamlit applications to an AWS EC2 instance. It follows a CI/CD pipeline pattern:
 
 ```
-Code Push → Code Quality + Tests → Build Images → Push to GHCR → Deploy to EC2 → Health Check
+Code Push → Code Quality + Tests → Build Images → Push to GHCR → Start Images → Deploy to EC2 → Health Checks (roll back on failure)
 ```
 
 **Key design decisions:**
@@ -172,6 +172,10 @@ The environment variables set the bake file's variables:
 
 **Why caching matters:** Docker layer caching dramatically speeds up builds. If only application code changed (not dependencies), cached layers for dependency installs are reused. A full build might take 5 minutes; a cached build takes 30 seconds.
 
+#### Start each image
+
+A build can succeed and still produce an image that cannot run: the images install without dev dependencies and copy only their own app, which the test suite does not. So the job then starts each of the four images, waits for Docker's health check to pass, and pipes `docker/smoke_pages.py` into the container, which runs every page with Streamlit's `AppTest` and fails on any exception. A pull request loads its images into the runner for this (`load`); on main they are pulled back from GHCR. Deploying needs this job, so a broken image is never deployed.
+
 To build the same images locally (loaded into Docker, nothing pushed):
 
 ```bash
@@ -243,19 +247,15 @@ The workflow uses the OpenSSH client that is already installed on the GitHub run
     EOF
 ```
 
-Each remote step then sends its script as the ssh command:
+Each remote step then runs a command over `ssh -n`. The server logic is not written in the workflow: it is in [`docker/deploy.sh`](../../docker/deploy.sh), which the deploy step copies out of the commit being deployed and runs from the home directory:
 
-```yaml
-- name: Deploy to EC2 via SSH
-  timeout-minutes: 30
-  run: |
-    script=$(cat <<'REMOTE'
-    set -e
-    ...
-    REMOTE
-    )
-    ssh -n ec2 "$script"
+```bash
+git -C ~/quant-finance fetch origin
+git -C ~/quant-finance show $IMAGE_TAG:docker/deploy.sh > ~/deploy-quant-finance.sh
+bash ~/deploy-quant-finance.sh deploy $IMAGE_TAG
 ```
+
+Running a copy means a rollback, which moves the checkout, cannot change the script while it is running. `tests/test_deploy_script.py` runs it with `docker`, `git` and the rest stubbed out, to check the order of the steps and when it rolls back.
 
 | Setting | Purpose |
 |-----------|---------|
@@ -275,111 +275,44 @@ Each remote step then sends its script as the ssh command:
 
 ### Deployment Script
 
-#### Repository Sync
+`deploy.sh deploy <sha>` does the following.
 
-```bash
-cd ~/quant-finance || git clone https://github.com/koysor/quant-finance.git ~/quant-finance
-cd ~/quant-finance
-git fetch origin
-git reset --hard "$IMAGE_TAG"
-```
+1. **Lock.** Takes `~/.deploy.lock`, shared with the maths-python deploy, so two deploys never change the host at once.
+2. **Remember what is running.** Notes the current commit and the image of each app, for a rollback.
+3. **Check out the commit** (`git reset --hard <sha>`), so the compose file and Caddyfile match the images. Local changes on the host are discarded.
+4. **Keep the apps running.** Nothing is stopped before the pull, so a failed pull leaves the old version serving. The only containers removed are any under the old `docker` project name, which would hold the ports. nginx is stopped if installed (Caddy replaced it), and the `caddy_data` volume is created if missing.
+5. **Free disk space.** `docker system prune -af`, `docker builder prune -af` and clearing `/tmp`. Running containers, their images and all volumes stay, so the certificates survive. The root volume is only 8 GB, and without this deploys fail with "no space left on device". The images to roll back to are then tagged `rollback`, after the prune so that it does not remove them.
+6. **Pull** the four app images tagged with the commit SHA, and Caddy. Pulling explicitly means everything is on the host before any container changes.
+7. **Start.** `docker-compose up -d` recreates only the containers that changed; Caddy is always recreated, because git replaces the `Caddyfile` and a running container would keep the old one. `~/flashcards-site` is created first, or Docker would create it owned by root.
 
-| Command | Purpose |
-|---------|---------|
-| `cd ... \|\| git clone ...` | Clone if doesn't exist, otherwise cd into it |
-| `git fetch origin` | Download latest commits without merging |
-| `git reset --hard "$IMAGE_TAG"` | Check out exactly the commit being deployed |
+Maths Python is a separate Compose project, deployed only by its own repository. This deploy does not touch it, and pruning leaves its running container alone.
 
-**Why `reset --hard` to the commit:** Ensures EC2 has exactly the compose file and Caddyfile of the commit whose images are being deployed, even if main has moved on since. Any local modifications are discarded. This prevents "works on my machine" issues where EC2 has stale or modified files.
+For more than Docker's disk use, two manual workflows use the same SSH setup: `ec2-disk-report.yml` reports usage without changing anything, and `ec2-disk-cleanup.yml` trims the systemd journal (capping it at 100M), clears the dnf cache and removes unused Docker volumes except `caddy_data`. See [TROUBLESHOOTING.md](../../docker/TROUBLESHOOTING.md#no-space-left-on-device).
 
-#### Keep the Apps Running
+### Health Checks
 
-```bash
-docker-compose -p docker -f docker-compose.prod.yml down --remove-orphans 2>/dev/null || true
-```
+Two steps must pass after the containers start:
 
-The running containers are not stopped before the pull. If a pull fails, `set -e` ends the deploy and the old version keeps serving. The one command here removes containers started under the old `docker` project name, which would otherwise hold the ports.
+1. **On the server** (`deploy.sh check`): each app's Streamlit health endpoint, called inside its container because the ports are not published; Caddy on port 80; and the flash cards site, once one has been published. Each check retries for up to a minute, and prints the container's logs if it never passes.
+2. **From the runner**: the public `https://koysor.duckdns.org/<app>/_stcore/health` URLs, which also covers DNS, the certificate and Caddy's routes. The server checks cannot see a closed security group or an expired certificate.
 
-The script then stops and disables nginx if it is installed (Caddy replaced it) and makes sure the `caddy_data` volume exists.
+### Automatic Rollback
 
-#### Disk Cleanup
+If the deploy step or either check fails, `deploy.sh rollback <sha>` checks out the previous commit and restarts the apps from the images tagged `rollback`. The job still fails, so the broken commit is noticed, and `main` still holds it: fix or revert it before the next deploy.
 
-```bash
-docker system prune -af || true
-docker builder prune -af || true
-sudo rm -rf /tmp/* 2>/dev/null || true
-```
+A rollback does nothing if the deploy failed before the containers changed (for example, a failed pull), or if there was not already a running image for every app (the first deploy on a new server). It cannot help with a fault outside the containers, such as DNS or the security group.
 
-| Command | Purpose |
-|---------|---------|
-| `docker system prune -af` | Remove all unused images, containers and networks. Running containers and their images stay, as do volumes, so `caddy_data` and its certificates survive |
-| `docker builder prune -af` | Remove build cache |
-| `rm -rf /tmp/*` | Clear temporary files |
+### Rolling Back by Hand
 
-**Why this matters:** EC2's default root volume is only 8GB. Old images and build cache accumulate quickly. Without cleanup, deployments fail with "no space left on device".
+The SHA-tagged images stay in GHCR. Re-running the deploy job of an earlier workflow run in GitHub Actions deploys that commit again.
 
-| Flag | Meaning |
-|------|---------|
-| `-a` | Remove all unused images (not just dangling) |
-| `-f` | Force, don't prompt for confirmation |
+### Uptime
 
-This only covers Docker. For the rest of the disk, two manual workflows use the same SSH setup: `ec2-disk-report.yml` reports usage without changing anything, and `ec2-disk-cleanup.yml` trims the systemd journal (capping it at 100M), clears the dnf cache and removes unused Docker volumes except `caddy_data`. See [TROUBLESHOOTING.md](../../docker/TROUBLESHOOTING.md#no-space-left-on-device).
+`uptime.yml` requests every public URL, including Maths Python and the flash cards, at 17 and 47 minutes past each hour, and fails if one is down; GitHub emails the failure. GitHub can delay scheduled runs, and turns schedules off after 60 days without activity in the repository, so use an external monitoring service if outages must be noticed quickly.
 
-**Best practice:** Clean up before pulling new images, not after. This ensures maximum space is available for the pull operation.
+### Container Logs
 
-#### Pull Images
-
-```bash
-for app in quant-finance options fixed-income portfolio-management; do
-  docker pull "ghcr.io/koysor/quant-finance/$app:$IMAGE_TAG"
-done
-docker pull caddy:2-alpine
-docker pull ghcr.io/koysor/maths-python:latest
-```
-
-**Why explicit pulls:** While `docker-compose up` would pull images automatically, explicit pulls provide:
-- Clear progress output in logs
-- Easier debugging if a specific image fails to pull
-- All images downloaded before any containers start
-
-Maths Python runs as a separate Compose project; the deploy pulls its latest image too.
-
-**Note:** No authentication required because the packages are public.
-
-#### Start Services
-
-```bash
-mkdir -p ~/flashcards-site
-cd docker
-docker-compose -f docker-compose.prod.yml up -d --remove-orphans
-docker-compose -f docker-compose.prod.yml up -d --no-deps --force-recreate caddy
-```
-
-`up -d` recreates only the containers whose image or settings changed. Caddy is recreated every time: git replaces the `Caddyfile` rather than editing it, so a running container would keep the old one.
-
-| Flag | Purpose |
-|------|---------|
-| `-f docker-compose.prod.yml` | Use production compose file (pulls from GHCR) |
-| `-d` | Detached mode (run in background) |
-
-Caddy serves the flash cards site from `~/flashcards-site`, so the directory is created first; otherwise Docker would create it owned by root. The script then updates the `~/maths-python` clone and starts that project.
-
-### Health Check
-
-The health check step waits 45 seconds for the apps to start, then:
-
-1. **Containers** — checks that the four apps and Caddy are running, and prints the logs of one that is not
-2. **Apps** — calls each Streamlit health endpoint from inside its container, because the ports are not published on the host:
-   ```bash
-   docker-compose -f docker-compose.prod.yml exec -T options curl -f http://localhost:8501/_stcore/health
-   ```
-3. **Maths Python** — the same check in its own Compose project
-4. **Flash cards** — requests the site through Caddy, once one has been published
-5. **Caddy** — requests `http://localhost:80`
-
-`curl -f` exits with an error on a 4xx or 5xx response, which fails the workflow.
-
-**Best practice:** Always include health checks in deployment pipelines. A deployment that "succeeds" but leaves apps broken is worse than a failed deployment—at least failures are visible.
+Each service in `docker-compose.prod.yml` keeps at most three 10 MB log files, so logs cannot fill the disk.
 
 ## Secrets Required
 
@@ -452,7 +385,8 @@ One repository variable (Settings → Secrets and variables → Actions → Vari
 1. Add `docker/Dockerfile.new-app`, and add `new-app` to `APPS` in `docker/docker-bake.hcl`
 2. Add the service to `docker-compose.yml` and `docker-compose.prod.yml`
 3. Add a route to `docker/Caddyfile`
-4. Add the service to the pull loop and the health check in `deploy-ec2.yml`
+4. Add the service to `APPS` in `docker/deploy.sh`
+5. In `deploy-ec2.yml`, add it to the image start-up loop and the public URL check, and add its URL to `uptime.yml`
 
 ### Change deployment branch
 

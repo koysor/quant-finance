@@ -1,0 +1,32 @@
+name: Uptime
+
+# Checks the public site from outside the server.  A failed run emails the
+# person who last changed this schedule.  GitHub delays scheduled runs when
+# busy, and turns schedules off after 60 days without activity in the repository.
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check every app
+        timeout-minutes: 10
+        run: |
+          failed=0
+          for path in quant/_stcore/health options/_stcore/health \
+              fixed-income/_stcore/health portfolio/_stcore/health \
+              maths/_stcore/health flashcards/; do
+            if curl -fsS -o /dev/null --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors \
+                "https://koysor.duckdns.org/$path"; then
+              echo "OK $path"
+            else
+              echo "::error::$path is down"
+              failed=1
+            fi
+          done
+          exit "$failed"
