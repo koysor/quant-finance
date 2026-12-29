@@ -195,7 +195,8 @@ def _():
             The Bank of England fits a zero curve to gilt (UK government bond) prices
             each day, so there is nothing to bootstrap. The Bank quotes its zero
             rates with continuous compounding, but our bond compounds twice a year,
-            so we convert them.
+            so we convert them. It published nothing shorter than eight months that
+            day, so the six-month payment uses the eight-month rate.
             """),
             mo.md(r"""
             **Notation**

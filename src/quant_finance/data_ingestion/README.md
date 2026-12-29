@@ -188,7 +188,8 @@ print(f"Sector: {info['sector']}")
 print(f"Industry: {info['industry']}")
 print(f"Market Cap: ${info.get('marketCap', 0):,.0f}")
 print(f"P/E Ratio: {info.get('trailingPE', 'N/A')}")
-print(f"Dividend Yield: {info.get('dividendYield', 0):.2%}")
+# yfinance gives dividendYield in percent: 0.31 means 0.31%
+print(f"Dividend Yield: {info.get('dividendYield', 0):.2f}%")
 print(f"Beta: {info.get('beta', 'N/A')}")
 ```
 

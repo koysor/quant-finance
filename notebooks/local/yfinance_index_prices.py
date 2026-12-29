@@ -22,9 +22,7 @@ def _(mo):
 
 @app.cell
 def _(yf):
-    df = yf.download(
-        "^GSPC", start="2000-01-01", end="2025-01-01", interval="1d", auto_adjust=True
-    )
+    df = yf.download("^GSPC", start="2000-01-01", interval="1d", auto_adjust=True)
     return (df,)
 
 
