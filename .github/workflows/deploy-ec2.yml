@@ -6,6 +6,7 @@ on:
     # None of these reach the images or the host.  Pull requests still run every check.
     paths-ignore:
       - "notebooks/**"
+      - "landing/**"
       - "docs/**"
       - "tests/**"
       - "zensical.toml"
