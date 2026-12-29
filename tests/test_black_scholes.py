@@ -3,7 +3,12 @@
 import numpy as np
 import pytest
 
-from quant_finance.pricing.black_scholes import black_scholes_call, black_scholes_put
+from quant_finance.pricing.black_scholes import (
+    black_scholes_call,
+    black_scholes_d1_d2,
+    black_scholes_put,
+)
+from quant_finance.pricing.black_scholes_latex import d1_latex, d2_latex, density_latex
 
 
 class TestReferenceValues:
@@ -18,6 +23,24 @@ class TestReferenceValues:
         assert black_scholes_put(100, 100, 1, 0.05, 0.2) == pytest.approx(
             5.5735, abs=1e-4
         )
+
+    def test_d1_and_d2(self):
+        assert black_scholes_d1_d2(100, 100, 1, 0.05, 0.2) == pytest.approx(
+            (0.35, 0.15)
+        )
+
+    def test_d1_and_d2_differ_by_total_volatility(self):
+        T = np.array([0.25, 1.0, 3.0])
+        d1, d2 = black_scholes_d1_d2(110, 95, T, 0.03, 0.4, 0.02)
+        np.testing.assert_allclose(d1 - d2, 0.4 * np.sqrt(T))
+
+    @pytest.mark.parametrize("builder", [d1_latex, d2_latex])
+    def test_working_needs_time_left_to_expiry(self, builder):
+        with pytest.raises(ValueError, match="above zero"):
+            builder(100, 100, 0, 0.05, 0.2)
+
+    def test_density_working(self):
+        assert density_latex(0.0).endswith("= 0.3989")
 
 
 class TestPutCallParity:

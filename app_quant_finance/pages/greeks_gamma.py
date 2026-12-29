@@ -1,10 +1,43 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+from scipy.stats import norm
 
-from quant_finance.pricing.black_scholes import black_scholes_gamma
+from quant_finance.pricing.black_scholes import (
+    black_scholes_d1_d2,
+    black_scholes_gamma,
+)
+from quant_finance.pricing.black_scholes_latex import d1_latex, density_latex
 
 st.set_page_config(page_title="The Greeks - Gamma", page_icon="📊", layout="wide")
+
+
+def show_substituted_formulae(
+    spot: float,
+    strike: float,
+    expiry: float,
+    rate: float,
+    sigma: float,
+    dividend: float,
+) -> None:
+    """Show the formulae with the example's values substituted in."""
+    args = (spot, strike, expiry, rate, sigma, dividend)
+    d1, _ = black_scholes_d1_d2(*args)
+    density = norm.pdf(d1)
+    gamma = black_scholes_gamma(*args)
+
+    st.latex(d1_latex(*args))
+    st.latex(density_latex(float(d1)))
+    st.latex(
+        rf"\Gamma = \frac{{e^{{-{dividend:.4f} \times {expiry:.2f}}} \times {density:.4f}}}"
+        rf"{{{spot:.2f} \times {sigma:.2f} \sqrt{{{expiry:.2f}}}}} = {gamma:.5f}"
+    )
+    st.caption(
+        "Rates and volatility are shown as decimals. Results are calculated from "
+        "unrounded values, so working from the rounded figures can differ slightly."
+    )
+
+
 st.header("The Greeks - Gamma")
 
 
@@ -88,6 +121,9 @@ with metric_col:
     gamma = black_scholes_gamma(spot, strike, expiry, rate, sigma, dividend)
     st.metric("Gamma (call or put)", f"{gamma:.5f}")
     st.caption(f"A £1 rise in the stock changes delta by about {gamma:.4f}.")
+
+st.write("The formulae with your values:")
+show_substituted_formulae(spot, strike, expiry, rate, sigma, dividend)
 
 st.write(
     "The curves show gamma concentrating around the strike as expiry approaches: a short-dated at-the-money "

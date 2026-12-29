@@ -1,10 +1,44 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+from scipy.stats import norm
 
-from quant_finance.pricing.black_scholes import black_scholes_vega
+from quant_finance.pricing.black_scholes import (
+    black_scholes_d1_d2,
+    black_scholes_vega,
+)
+from quant_finance.pricing.black_scholes_latex import d1_latex, density_latex
 
 st.set_page_config(page_title="The Greeks - Vega", page_icon="📊", layout="wide")
+
+
+def show_substituted_formulae(
+    spot: float,
+    strike: float,
+    expiry: float,
+    rate: float,
+    sigma: float,
+    dividend: float,
+) -> None:
+    """Show the formulae with the example's values substituted in."""
+    args = (spot, strike, expiry, rate, sigma, dividend)
+    d1, _ = black_scholes_d1_d2(*args)
+    density = norm.pdf(d1)
+    vega = black_scholes_vega(*args)
+
+    st.latex(d1_latex(*args))
+    st.latex(density_latex(float(d1)))
+    st.latex(
+        rf"\mathcal{{V}} = {spot:.2f} \, e^{{-{dividend:.4f} \times {expiry:.2f}}} "
+        rf"\times {density:.4f} \times \sqrt{{{expiry:.2f}}} = {vega:.3f}"
+    )
+    st.latex(rf"\text{{Per vol point}} = \frac{{{vega:.3f}}}{{100}} = {vega / 100:.4f}")
+    st.caption(
+        "Rates and volatility are shown as decimals. Results are calculated from "
+        "unrounded values, so working from the rounded figures can differ slightly."
+    )
+
+
 st.header("The Greeks - Vega")
 
 
@@ -93,6 +127,9 @@ with metric_col:
         f"A rise in volatility from {sigma:.0%} to {sigma + 0.01:.0%} increases the call "
         f"or put price by about £{vega / 100:.3f}."
     )
+
+st.write("The formulae with your values:")
+show_substituted_formulae(spot, strike, expiry, rate, sigma, dividend)
 
 st.write(
     "Longer-dated options have more vega: there is more time for volatility to affect where the stock ends up."

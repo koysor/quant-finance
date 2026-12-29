@@ -1,8 +1,51 @@
 import streamlit as st
 
-from quant_finance.pricing.black_scholes import black_scholes_price
+from quant_finance.pricing.black_scholes import (
+    black_scholes_d1_d2,
+    black_scholes_price,
+)
+from quant_finance.pricing.black_scholes_latex import d1_latex, d2_latex
 
 st.set_page_config(page_title="Black-Scholes Model", page_icon="📊", layout="wide")
+
+
+def show_substituted_formulae(
+    spot: float,
+    strike: float,
+    expiry: float,
+    rate: float,
+    sigma: float,
+    dividend: float,
+) -> None:
+    """Show the pricing formulae with the calculator's values substituted in."""
+    d1, d2 = black_scholes_d1_d2(spot, strike, expiry, rate, sigma, dividend)
+    call, put = (
+        black_scholes_price(
+            spot, strike, expiry, rate, sigma, dividend, option_type=option_type
+        )
+        for option_type in ("call", "put")
+    )
+    discounted_spot = rf"{spot:.2f} \, e^{{-{dividend:.4f} \times {expiry:.2f}}}"
+    discounted_strike = rf"{strike:.2f} \, e^{{-{rate:.4f} \times {expiry:.2f}}}"
+
+    args = (spot, strike, expiry, rate, sigma, dividend)
+    st.latex(d1_latex(*args))
+    st.latex(d2_latex(*args))
+    st.latex(
+        rf"C = {discounted_spot} \, N({d1:.4f}) "
+        rf"- {discounted_strike} \, N({d2:.4f}) = \pounds {call:.2f}"
+    )
+    # Format the negated numbers, so a negative d never shows as "--0.35"
+    st.latex(
+        rf"P = {discounted_strike} \, N({-d2:.4f}) "
+        rf"- {discounted_spot} \, N({-d1:.4f}) = \pounds {put:.2f}"
+    )
+    st.caption(
+        "Rates and volatility are shown as decimals. The prices are calculated from "
+        "unrounded values, so working from the rounded figures above can differ slightly."
+    )
+
+
 st.header("Black-Scholes Model")
 
 
@@ -137,6 +180,9 @@ for column, option_type in ((call_col, "call"), (put_col, "put")):
         spot, strike, expiry, rate, sigma, dividend, option_type=option_type
     )
     column.metric(f"European {option_type} price", f"£{price:.2f}")
+
+st.write("The formulae with your values:")
+show_substituted_formulae(spot, strike, expiry, rate, sigma, dividend)
 
 st.caption(
     "Black, F. & Scholes, M. (1973). 'The Pricing of Options and Corporate Liabilities.' "

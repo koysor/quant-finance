@@ -2,9 +2,47 @@ import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
 
-from quant_finance.pricing.black_scholes import black_scholes_rho
+from quant_finance.pricing.black_scholes import (
+    OptionType,
+    black_scholes_d1_d2,
+    black_scholes_rho,
+)
+from quant_finance.pricing.black_scholes_latex import d1_latex, d2_latex
 
 st.set_page_config(page_title="The Greeks - Rho", page_icon="📊", layout="wide")
+
+
+def show_substituted_formulae(
+    spot: float,
+    strike: float,
+    expiry: float,
+    rate: float,
+    sigma: float,
+    dividend: float,
+    option_type: OptionType,
+) -> None:
+    """Show the formulae with the example's values substituted in."""
+    args = (spot, strike, expiry, rate, sigma, dividend)
+    _, d2 = black_scholes_d1_d2(*args)
+    rho = black_scholes_rho(*args, option_type=option_type)
+    phi = 1 if option_type == "call" else -1
+    minus = "" if option_type == "call" else "-"
+
+    st.latex(d1_latex(*args))
+    st.latex(d2_latex(*args))
+    st.latex(
+        rf"\rho = {minus}{strike:.2f} \times {expiry:.2f} \times "
+        rf"e^{{-{rate:.4f} \times {expiry:.2f}}} \, N({phi * d2:.4f}) = {rho:.3f}"
+    )
+    st.latex(
+        rf"\text{{Per percentage point}} = \frac{{{rho:.3f}}}{{100}} = {rho / 100:.4f}"
+    )
+    st.caption(
+        "Rates and volatility are shown as decimals. Results are calculated from "
+        "unrounded values, so working from the rounded figures can differ slightly."
+    )
+
+
 st.header("The Greeks - Rho")
 
 
@@ -88,6 +126,9 @@ with metric_col:
     )
     st.metric("Rho per unit of rate", f"{value:.3f}")
     st.metric("Rho per percentage point", f"{value / 100:.4f}")
+
+st.write("The formulae with your values:")
+show_substituted_formulae(spot, strike, expiry, rate, sigma, dividend, option_type)
 
 st.write(
     "Longer-dated options usually have larger rho: the strike is discounted over more time."
