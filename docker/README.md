@@ -309,8 +309,8 @@ docker-compose -f docker-compose.prod.yml restart quant-finance
 
 ### Health check failing
 ```bash
-for app in quant-finance options fixed-income portfolio-management; do
-  docker-compose -f docker-compose.prod.yml exec -T "$app" curl -f http://localhost:8501/_stcore/health
+for app in quant-finance:quant options:options fixed-income:fixed-income portfolio-management:portfolio; do
+  docker-compose -f docker-compose.prod.yml exec -T "${app%:*}" curl -f "http://localhost:8501/${app#*:}/_stcore/health"
 done
 ```
 

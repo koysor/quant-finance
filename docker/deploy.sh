@@ -12,6 +12,13 @@ REPO_DIR=$HOME/quant-finance
 STATE=$HOME/.deploy-quant-finance
 REGISTRY=ghcr.io/koysor/quant-finance
 APPS=(quant-finance options fixed-income portfolio-management)
+# Each app is served under its own path, so its health endpoint is too
+declare -A BASE_PATHS=(
+    [quant-finance]=quant
+    [options]=options
+    [fixed-income]=fixed-income
+    [portfolio-management]=portfolio
+)
 
 compose() { docker-compose -f docker-compose.prod.yml "$@"; }
 
@@ -108,7 +115,7 @@ check() {
     local app
     cd "$REPO_DIR/docker"
     for app in "${APPS[@]}"; do
-        if ! wait_for compose exec -T "$app" curl -f http://localhost:8501/_stcore/health; then
+        if ! wait_for compose exec -T "$app" curl -f "http://localhost:8501/${BASE_PATHS[$app]}/_stcore/health"; then
             compose logs --tail 50 "$app" || true
             return 1
         fi
