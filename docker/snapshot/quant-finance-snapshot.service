@@ -1,0 +1,10 @@
+[Unit]
+Description=Save SPY and SPX option chains
+Wants=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=ec2-user
+ExecStart=/home/ec2-user/snapshot/run.sh
+TimeoutStartSec=45min

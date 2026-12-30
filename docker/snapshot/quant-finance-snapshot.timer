@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekdays at 15:45 New York time, shortly before the US market closes
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 15:45:00 America/New_York
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
