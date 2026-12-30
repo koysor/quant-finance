@@ -102,7 +102,7 @@ uv run pre-commit run --all-files  # Run hooks manually on all files
 
 ### Docker
 
-`docker/README.md` covers images and deployment. To run all four apps locally (ports 8501 to 8504, under `/quant/`, `/options/`, `/fixed-income/` and `/portfolio/`):
+`docker/README.md` covers images and deployment. `docker/snapshot/README.md` covers the daily option chain snapshot on the EC2 host, which is installed by hand. To run all four apps locally (ports 8501 to 8504, under `/quant/`, `/options/`, `/fixed-income/` and `/portfolio/`):
 
 ```bash
 docker build -f docker/Dockerfile.base -t quant-finance-base .   # the apps build on this
