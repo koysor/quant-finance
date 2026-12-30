@@ -1,6 +1,7 @@
 """docker/deploy.sh: what it runs on the server, with every command stubbed."""
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -105,6 +106,19 @@ def test_rollback_ignores_the_record_of_another_deploy(run):
 def test_check_fails_when_an_app_is_unhealthy(run):
     assert run("check")[0].returncode == 0
     assert run("check", fail_on="_stcore/health")[0].returncode != 0
+
+
+def test_check_asks_each_app_for_the_url_its_image_declares(run):
+    _, calls = run("check")
+    dockerfiles = sorted(SCRIPT.parent.glob("Dockerfile.*"))
+    urls = [
+        match.group()
+        for dockerfile in dockerfiles
+        if (match := re.search(r"http://\S+/_stcore/health", dockerfile.read_text()))
+    ]
+    assert len(urls) == APPS
+    for url in urls:
+        assert any(url in call for call in calls), url
 
 
 def test_unknown_command_is_refused(run):

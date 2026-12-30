@@ -242,9 +242,10 @@ docker-compose -f docker-compose.prod.yml exec caddy caddy reload --config /etc/
 ```bash
 # Test from within the container (ports are not exposed on host)
 cd ~/quant-finance/docker
-docker-compose -f docker-compose.prod.yml exec -T quant-finance curl -f http://localhost:8501/_stcore/health
+docker-compose -f docker-compose.prod.yml exec -T quant-finance curl -f http://localhost:8501/quant/_stcore/health
 
-# Should return: {"status":"ok"}
+# Should return: ok
+# The other apps use /options, /fixed-income and /portfolio in place of /quant
 ```
 
 ### App loads but shows error
