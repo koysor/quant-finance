@@ -8,6 +8,7 @@ import logging
 import warnings
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import yfinance as yf
 
@@ -115,6 +116,13 @@ class OptionsFetcher(BaseFetcher):
             ignore_index=True,
         )
         chain[EXPIRATION_COLUMN] = expiration
+
+        # Yahoo quotes the underlying in the same response as the chain
+        underlying = getattr(opt_chain, "underlying", None) or {}
+        chain["UnderlyingPrice"] = float(underlying.get("regularMarketPrice", np.nan))
+        chain["UnderlyingTime"] = pd.to_datetime(
+            underlying.get("regularMarketTime", np.nan), unit="s", utc=True
+        )
         return chain
 
     def _validate_data(self, data: pd.DataFrame) -> bool:
@@ -210,8 +218,10 @@ class OptionsFetcher(BaseFetcher):
         Returns:
             Tuple of (calls DataFrame, puts DataFrame)
             Each DataFrame contains: Strike, Last, Bid, Ask, Volume,
-            OpenInterest, ImpliedVolatility and Expiration (the expiry
-            fetched, which matters when expiration is None)
+            OpenInterest, ImpliedVolatility, Expiration (the expiry
+            fetched, which matters when expiration is None), UnderlyingPrice
+            and UnderlyingTime (the underlying's last price and when it traded,
+            in UTC; NaN and NaT if Yahoo does not give them)
 
         Raises:
             ValidationError: If symbol is invalid
