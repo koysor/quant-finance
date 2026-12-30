@@ -12,6 +12,12 @@ For your own Streamlit app, `quant_finance.data_ingestion.streamlit_helpers` wra
 
 ::: quant_finance.data_ingestion.FixedIncomeFetcher
 
+## Snapshots
+
+Yahoo Finance only shows an option chain as it is now. `snapshot` saves every expiry to Parquet so that a history builds up.
+
+::: quant_finance.data_ingestion.snapshot
+
 ## Cache
 
 ::: quant_finance.data_ingestion.DuckDBCache

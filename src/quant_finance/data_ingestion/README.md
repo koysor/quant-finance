@@ -303,7 +303,28 @@ print(
 | **Skew & Kurtosis Analysis** | Strike, ImpliedVolatility | Measure volatility skew (put-call IV differences) for tail risk assessment |
 | **Risk-Neutral Density** | Strike, Bid, Ask | Extract market-implied probability distributions of future prices |
 
-#### 2.3 Options with Greeks
+#### 2.3 Snapshots of Whole Chains
+
+Yahoo Finance only shows a chain as it is now. To build a history, save every expiry to Parquet at the same time each trading day:
+
+```bash
+uv run python -m quant_finance.data_ingestion.snapshot --directory ~/market-data SPY ^SPX
+```
+
+This writes `~/market-data/options/symbol=SPX/date=YYYY-MM-DD/HHMM.parquet`, dated in New York. Nothing is written if the underlying has not traded that day, and the command exits with 1 if anything could not be fetched. Query the files with DuckDB:
+
+```python
+import duckdb
+
+df = duckdb.sql(
+    "SELECT * FROM read_parquet('/path/to/market-data/options/**/*.parquet', "
+    "hive_partitioning=true) WHERE symbol = 'SPX'"
+).df()
+```
+
+Yahoo's terms limit redistribution, so keep the files out of the repository.
+
+#### 2.4 Options with Greeks
 
 Yahoo Finance provides implied volatility but no Greeks. Compute them from the chain with the Black-Scholes functions in `quant_finance.pricing.black_scholes`. (`fetch_greeks()` is deprecated: despite its name it returns the chain without Greeks.)
 
@@ -839,6 +860,7 @@ src/quant_finance/data_ingestion/
 ├── __init__.py                 # Package exports
 ├── config.py                   # Configuration management (DataIngestionConfig)
 ├── exceptions.py               # Custom exception hierarchy
+├── snapshot.py                 # Saves whole option chains to Parquet
 ├── streamlit_helpers.py        # Streamlit integration (widgets, caching, display)
 ├── base/
 │   ├── fetcher.py              # Abstract base fetcher (cache-or-fetch pattern)
