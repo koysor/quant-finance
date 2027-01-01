@@ -1,18 +1,26 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+from option_pages import (
+    OptionInputs,
+    option_inputs,
+    option_type_radio,
+    show_chain_links,
+    show_identity,
+)
 from scipy.stats import norm
 
 from quant_finance.pricing.black_scholes import (
     OptionType,
     black_scholes_d1_d2,
+    black_scholes_delta,
+    black_scholes_gamma,
+    black_scholes_price,
     black_scholes_theta,
 )
 from quant_finance.pricing.black_scholes_latex import d1_latex, d2_latex, density_latex
 
 st.set_page_config(page_title="The Greeks - Theta", page_icon="📊", layout="wide")
-
-OPTION_TYPES: tuple[OptionType, ...] = ("call", "put")
 
 
 def show_substituted_formulae(
@@ -58,6 +66,51 @@ def show_substituted_formulae(
     )
 
 
+def show_derivation(inputs: OptionInputs, option_type: OptionType) -> None:
+    """Differentiate the price with respect to time, and rearrange the PDE."""
+    spot, _, _, rate, sigma, dividend = inputs.args
+    value = black_scholes_price(*inputs.args, option_type=option_type)
+    delta = black_scholes_delta(*inputs.args, option_type=option_type)
+    gamma = black_scholes_gamma(*inputs.args)
+    interest = rate * value
+    hedge = (rate - dividend) * spot * delta
+    curvature = 0.5 * sigma**2 * spot**2 * gamma
+    theta = black_scholes_theta(*inputs.args, option_type=option_type)
+
+    st.markdown("#### From the Black-Scholes formula")
+    st.markdown(
+        r"Time passing shortens the time to expiry, so $\Theta = -\partial V / \partial T$. "
+        "For a call:"
+    )
+    st.latex(
+        r"\frac{\partial C}{\partial T} = -q S e^{-qT} N(d_1) + r K e^{-rT} N(d_2) "
+        r"+ S e^{-qT} N'(d_1) \frac{\partial d_1}{\partial T} "
+        r"- K e^{-rT} N'(d_2) \frac{\partial d_2}{\partial T}"
+    )
+    show_identity(inputs)
+    st.markdown("This time the derivatives of $d_1$ and $d_2$ differ:")
+    st.latex(
+        r"\frac{\partial d_1}{\partial T} - \frac{\partial d_2}{\partial T} "
+        r"= \frac{\sigma}{2 \sqrt{T}}"
+    )
+    st.markdown("Putting these together and changing the sign gives the call theta:")
+    st.latex(
+        r"\Theta_{\text{call}} = -\frac{S e^{-qT} N'(d_1) \sigma}{2 \sqrt{T}} "
+        r"+ q S e^{-qT} N(d_1) - r K e^{-rT} N(d_2)"
+    )
+    st.markdown("Differentiating put-call parity in the same way gives the put.")
+
+    st.markdown("##### Theta in the Black-Scholes PDE")
+    st.markdown("Rearranged for theta, the PDE says where time decay comes from:")
+    st.latex(r"\Theta = r V - (r - q) S \Delta - \frac{1}{2} \sigma^2 S^2 \Gamma")
+    st.latex(rf"{theta:.3f} = {interest:.3f} - ({hedge:.3f}) - {curvature:.3f}")
+    st.markdown(
+        "The last term is the price of gamma: an option that gains from movement in "
+        "either direction loses value when time passes without it. A large gamma "
+        "therefore usually comes with a large negative theta."
+    )
+
+
 st.header("The Greeks - Theta")
 
 
@@ -69,7 +122,7 @@ st.write(
 )
 st.write(
     "Theta is quoted per year or per calendar day, the yearly figure divided by 365. For example, "
-    "a theta of -7.3 per year is -0.02 per day: the option loses about 2p overnight."
+    "with the default inputs the call theta is about -6.41 per year, or -0.018 per day: it loses about 1.8p overnight."
 )
 st.write(
     "Theta is usually negative for an option you hold, because less time is left for the stock to "
@@ -100,20 +153,9 @@ with st.expander(label="Black-Scholes Theta", expanded=False):
 
 st.markdown("#### Interactive Example")
 
-option_type = st.radio("Option Type", OPTION_TYPES, horizontal=True)
-
-col1, col2, col3 = st.columns(3)
-with col1:
-    strike = st.number_input("Strike Price (K)", min_value=1.0, value=100.0, step=1.0)
-    spot = st.number_input(
-        "Current Stock Price (S)", min_value=1.0, value=100.0, step=1.0
-    )
-with col2:
-    expiry = st.slider("Time to Expiry (years)", 0.05, 3.0, 1.0, 0.05)
-    sigma = st.slider("Volatility (σ, %)", 1, 100, 20) / 100
-with col3:
-    rate = st.slider("Risk-free Rate (r, %)", 0.0, 10.0, 5.0, 0.25) / 100
-    dividend = st.slider("Dividend Yield (q, %)", 0.0, 10.0, 0.0, 0.25) / 100
+option_type = option_type_radio()
+inputs = option_inputs()
+spot, strike, expiry, rate, sigma, dividend = inputs.args
 
 spots = np.linspace(0.5 * strike, 1.5 * strike, 300)
 
@@ -148,6 +190,9 @@ show_substituted_formulae(spot, strike, expiry, rate, sigma, dividend, option_ty
 
 st.write("Near the money, time decay speeds up as expiry approaches.")
 
+show_derivation(inputs, option_type)
+
 st.caption(
     "Hull, J.C. (2022). 'Options, Futures, and Other Derivatives', 11th ed. Pearson."
 )
+show_chain_links("pages/04_greeks_theta.py")

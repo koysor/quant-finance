@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+from option_pages import OptionInputs, option_inputs, show_chain_links
 from scipy.stats import norm
 
 from quant_finance.pricing.black_scholes import (
@@ -35,6 +36,32 @@ def show_substituted_formulae(
     st.caption(
         "Rates and volatility are shown as decimals. Results are calculated from "
         "unrounded values, so working from the rounded figures can differ slightly."
+    )
+
+
+def show_derivation(inputs: OptionInputs) -> None:
+    """Differentiate delta, and show what gamma contributes to the PDE."""
+    spot, _, _, _, sigma, _ = inputs.args
+    gamma_term = 0.5 * sigma**2 * spot**2 * black_scholes_gamma(*inputs.args)
+
+    st.markdown("#### From the Black-Scholes formula")
+    st.markdown(
+        "Differentiate the call delta from the previous page once more. Only $d_1$ "
+        "depends on $S$:"
+    )
+    st.latex(
+        r"\Gamma = \frac{\partial}{\partial S} \left( e^{-qT} N(d_1) \right) "
+        r"= e^{-qT} N'(d_1) \frac{\partial d_1}{\partial S}, \qquad "
+        r"\frac{\partial d_1}{\partial S} = \frac{1}{S \sigma \sqrt{T}}"
+    )
+    st.markdown(
+        r"The put delta differs from the call delta by the constant $e^{-qT}$, which "
+        "differentiates to zero, so a put has the same gamma."
+    )
+    st.markdown(
+        r"In the Black-Scholes PDE, gamma appears as $\frac{1}{2} \sigma^2 S^2 \Gamma$, "
+        "what the curvature of the option price is worth each year. With your values it "
+        f"is {gamma_term:.3f}. The next page shows that theta pays for it."
     )
 
 
@@ -83,18 +110,8 @@ with st.expander(label="Black-Scholes Gamma", expanded=False):
 
 st.markdown("#### Interactive Example")
 
-col1, col2, col3 = st.columns(3)
-with col1:
-    strike = st.number_input("Strike Price (K)", min_value=1.0, value=100.0, step=1.0)
-    spot = st.number_input(
-        "Current Stock Price (S)", min_value=1.0, value=100.0, step=1.0
-    )
-with col2:
-    expiry = st.slider("Time to Expiry (years)", 0.05, 3.0, 1.0, 0.05)
-    sigma = st.slider("Volatility (σ, %)", 1, 100, 20) / 100
-with col3:
-    rate = st.slider("Risk-free Rate (r, %)", 0.0, 10.0, 5.0, 0.25) / 100
-    dividend = st.slider("Dividend Yield (q, %)", 0.0, 10.0, 0.0, 0.25) / 100
+inputs = option_inputs()
+spot, strike, expiry, rate, sigma, dividend = inputs.args
 
 spots = np.linspace(0.5 * strike, 1.5 * strike, 300)
 
@@ -146,6 +163,9 @@ st.write(
     "2. Those options change the position's delta, so buy or sell the stock to bring delta back to zero."
 )
 
+show_derivation(inputs)
+
 st.caption(
     "Hull, J.C. (2022). 'Options, Futures, and Other Derivatives', 11th ed. Pearson."
 )
+show_chain_links("pages/03_greeks_gamma.py")

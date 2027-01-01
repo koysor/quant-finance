@@ -42,4 +42,6 @@ def test_every_app_page_link_exists():
     for app, page in re.findall(
         r'href="https://koysor\.duckdns\.org/([\w-]+)/(\w+)"', PAGE
     ):
-        assert (ROOT / apps[app] / "pages" / f"{page}.py").is_file(), f"{app}/{page}"
+        # Streamlit leaves a numeric ordering prefix out of the page's address
+        files = (ROOT / apps[app] / "pages").glob("*.py")
+        assert page in {re.sub(r"^\d+_", "", f.stem) for f in files}, f"{app}/{page}"

@@ -18,6 +18,8 @@ The codebase follows a modular structure:
 - **`app_quant_finance/`** - Main Streamlit app for quantitative finance concepts
   - `quantitative_finance.py` - Main entry point
   - `pages/` - Individual Streamlit pages for different topics (Greeks, Black-Scholes, volatility, etc.)
+  - The number at the start of each file name sets the sidebar order; Streamlit leaves it out of the label and the address, so links stay the same
+  - `option_pages.py` - What the Black-Scholes and Greek pages share: their reading order, the inputs carried from page to page and the previous and next links
 
 - **`app_options/`** - Streamlit app focused on options
   - `options.py` - Main entry point

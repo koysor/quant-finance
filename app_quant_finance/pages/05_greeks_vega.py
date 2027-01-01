@@ -1,10 +1,12 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+from option_pages import OptionInputs, option_inputs, show_chain_links, show_identity
 from scipy.stats import norm
 
 from quant_finance.pricing.black_scholes import (
     black_scholes_d1_d2,
+    black_scholes_gamma,
     black_scholes_vega,
 )
 from quant_finance.pricing.black_scholes_latex import d1_latex, density_latex
@@ -39,6 +41,40 @@ def show_substituted_formulae(
     )
 
 
+def show_derivation(inputs: OptionInputs) -> None:
+    """Differentiate the price with respect to volatility, and link to gamma."""
+    spot, _, expiry, _, sigma, _ = inputs.args
+    from_gamma = sigma * expiry * spot**2 * black_scholes_gamma(*inputs.args)
+
+    st.markdown("#### From the Black-Scholes formula")
+    st.markdown(r"Volatility appears in the call price only through $d_1$ and $d_2$:")
+    st.latex(
+        r"\frac{\partial C}{\partial \sigma} "
+        r"= S e^{-qT} N'(d_1) \frac{\partial d_1}{\partial \sigma} "
+        r"- K e^{-rT} N'(d_2) \frac{\partial d_2}{\partial \sigma}"
+    )
+    show_identity(inputs)
+    st.markdown(
+        r"Since $d_1 - d_2 = \sigma \sqrt{T}$, the two derivatives differ by "
+        r"$\sqrt{T}$, which gives:"
+    )
+    st.latex(r"\mathcal{V} = S e^{-qT} N'(d_1) \sqrt{T}")
+    st.markdown("Put-call parity has no $\\sigma$ in it, so a put has the same vega.")
+
+    st.markdown("##### Vega and the Black-Scholes PDE")
+    st.markdown(
+        r"Vega is **not** a term in the PDE, which treats $\sigma$ as a constant. It is "
+        "still tied to a term that is, because comparing the formulae gives:"
+    )
+    st.latex(r"\mathcal{V} = \sigma T S^2 \Gamma")
+    st.caption(f"With your values, $\\sigma T S^2 \\Gamma$ = {from_gamma:.3f}.")
+    st.markdown(
+        "So for European options of one expiry, more gamma means more vega. Traders "
+        "watch vega because the market's volatility changes, although the model says it "
+        "cannot."
+    )
+
+
 st.header("The Greeks - Vega")
 
 
@@ -51,8 +87,8 @@ st.write(
 st.write(
     "Vega is quoted in two ways, so always check the convention. Per unit of volatility it is the change in "
     "price if volatility rose by 1.00 (100 vol points); per vol point it is that figure divided by 100. For "
-    "example, a vega of 7 per unit of volatility is 0.07 per vol point: a rise in volatility from 20% to 21% "
-    "increases the option price by about 0.07."
+    "example, with the default inputs vega is about 37.5 per unit of volatility, or 0.375 per vol point: a rise "
+    "in volatility from 20% to 21% increases the option price by about 0.38."
 )
 st.write(
     "For a given underlying price, strike, expiry and risk-free rate, the vega of a European call equals the "
@@ -85,18 +121,8 @@ with st.expander(label="Black-Scholes Vega", expanded=False):
 
 st.markdown("#### Interactive Example")
 
-col1, col2, col3 = st.columns(3)
-with col1:
-    strike = st.number_input("Strike Price (K)", min_value=1.0, value=100.0, step=1.0)
-    spot = st.number_input(
-        "Current Stock Price (S)", min_value=1.0, value=100.0, step=1.0
-    )
-with col2:
-    expiry = st.slider("Time to Expiry (years)", 0.05, 3.0, 1.0, 0.05)
-    sigma = st.slider("Volatility (σ, %)", 1, 100, 20) / 100
-with col3:
-    rate = st.slider("Risk-free Rate (r, %)", 0.0, 10.0, 5.0, 0.25) / 100
-    dividend = st.slider("Dividend Yield (q, %)", 0.0, 10.0, 0.0, 0.25) / 100
+inputs = option_inputs()
+spot, strike, expiry, rate, sigma, dividend = inputs.args
 
 spots = np.linspace(0.5 * strike, 1.5 * strike, 300)
 
@@ -135,6 +161,9 @@ st.write(
     "Longer-dated options have more vega: there is more time for volatility to affect where the stock ends up."
 )
 
+show_derivation(inputs)
+
 st.caption(
     "Hull, J.C. (2022). 'Options, Futures, and Other Derivatives', 11th ed. Pearson."
 )
+show_chain_links("pages/05_greeks_vega.py")

@@ -62,7 +62,15 @@ See [Conventions](../conventions.md#greeks) for the units. The Greeks satisfy th
 \Theta + (r - q) S \Delta + \tfrac{1}{2}\sigma^2 S^2 \Gamma = r V,
 \]
 
-which the test suite checks.
+which the test suite checks. Vega and rho are not terms in it, because the equation treats \(\sigma\) and \(r\) as constants, but both follow from quantities that are:
+
+\[
+\mathcal{V} = \sigma T S^2 \Gamma,
+\qquad
+\rho = T \left( S \Delta - V \right).
+\]
+
+The app's Black-Scholes and Greek pages derive each Greek from the price.
 
 ## Limits
 

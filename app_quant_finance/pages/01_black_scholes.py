@@ -1,10 +1,21 @@
 import streamlit as st
+from option_pages import (
+    OPTION_TYPES,
+    OptionInputs,
+    option_inputs,
+    show_chain_links,
+)
 from streamlit.delta_generator import DeltaGenerator
 
 from quant_finance.pricing.black_scholes import (
     OptionType,
     black_scholes_d1_d2,
+    black_scholes_delta,
+    black_scholes_gamma,
     black_scholes_price,
+    black_scholes_rho,
+    black_scholes_theta,
+    black_scholes_vega,
 )
 from quant_finance.pricing.black_scholes_latex import d1_latex, d2_latex
 
@@ -48,6 +59,55 @@ def show_substituted_formulae(
     )
 
 
+def show_greeks(inputs: OptionInputs) -> None:
+    """Tabulate the five Greeks of the call and the put."""
+    columns: dict[str, list[str]] = {
+        "Greek": ["Delta Δ", "Gamma Γ", "Theta Θ", "Vega", "Rho ρ"],
+        "Change in price per unit change in": [
+            "stock price",
+            "stock price, twice (change in delta)",
+            "time, in years",
+            "volatility",
+            "interest rate",
+        ],
+    }
+    for option_type in OPTION_TYPES:
+        delta = black_scholes_delta(*inputs.args, option_type=option_type)
+        gamma = black_scholes_gamma(*inputs.args)
+        theta = black_scholes_theta(*inputs.args, option_type=option_type)
+        vega = black_scholes_vega(*inputs.args)
+        rho = black_scholes_rho(*inputs.args, option_type=option_type)
+        columns[option_type.title()] = [
+            f"{delta:.4f}",
+            f"{gamma:.5f}",
+            f"{theta:.3f}",
+            f"{vega:.3f}",
+            f"{rho:.3f}",
+        ]
+    st.table(columns)
+
+
+def show_pde_check(inputs: OptionInputs) -> None:
+    """Add up the four terms of the PDE for the call and the put."""
+    spot, _, _, rate, sigma, dividend = inputs.args
+    for option_type in OPTION_TYPES:
+        value = black_scholes_price(*inputs.args, option_type=option_type)
+        theta = black_scholes_theta(*inputs.args, option_type=option_type)
+        gamma_term = 0.5 * sigma**2 * spot**2 * black_scholes_gamma(*inputs.args)
+        delta_term = (
+            (rate - dividend)
+            * spot
+            * black_scholes_delta(*inputs.args, option_type=option_type)
+        )
+        interest_term = -rate * value
+        # Adding 0.0 stops a rounding error showing as "-0.000"
+        total = round(float(theta + gamma_term + delta_term + interest_term), 3) + 0.0
+        st.latex(
+            rf"\text{{{option_type.title()}:}} \quad {theta:.3f} + {gamma_term:.3f} "
+            rf"+ ({delta_term:.3f}) + ({interest_term:.3f}) = {total:.3f}"
+        )
+
+
 st.header("Black-Scholes Model")
 
 
@@ -84,60 +144,39 @@ matches market prices varies with strike and expiry.
 
 st.markdown("#### The Black-Scholes Partial Differential Equation (PDE)")
 
-st.write("For a stock that pays no dividends:")
+st.write("For a stock that pays a continuous dividend yield $q$:")
 
 latex_code = r"""
-\frac{\partial V}{\partial t} + \frac{1}{2} \sigma^2 S^2 \frac{\partial^2 V}{\partial S^2} + r S \frac{\partial V}{\partial S} - r V = 0"""
+\frac{\partial V}{\partial t} + \frac{1}{2} \sigma^2 S^2 \frac{\partial^2 V}{\partial S^2} + (r - q) S \frac{\partial V}{\partial S} - r V = 0"""
 st.code(latex_code, language="latex")
 st.latex(latex_code)
 
 st.write("Where:")
 st.write("- $V(t,S)$ is the option price as a function of time $t$ and stock price $S$")
 st.write(r"- $\sigma$ is the volatility of the underlying stock")
-st.write("- $r$ is the risk-free interest rate")
-st.write(
-    r"- $\frac{\partial V}{\partial t}$ is the partial derivative of $V$ with respect to time"
-)
-st.write(
-    r"- $\frac{\partial V}{\partial S}$ is the partial derivative of $V$ with respect to stock price"
-)
-st.write(
-    r"- $\frac{\partial^2 V}{\partial S^2}$ is the second partial derivative of $V$ with respect to stock price"
-)
+st.write("- $r$ is the risk-free interest rate and $q$ the dividend yield")
 
-
-st.write("Explanation of the terms:")
-
-st.latex(r"\frac{\partial V}{\partial t}")
 st.write(
-    "The **rate of change of the option price with respect to time** (time decay).  "
-    "How the option's value changes as time passes, with the stock price fixed.  It is usually negative "
-    "for an option you hold, but can be positive, for example for a deep in-the-money European put."
+    "Three of the partial derivatives have names. They are **Greeks**, each measuring how "
+    "the option price moves when one thing changes:"
 )
+st.latex(r"\Theta + \frac{1}{2} \sigma^2 S^2 \Gamma + (r - q) S \Delta - r V = 0")
 
-st.latex(r"\frac{1}{2} \sigma^2 S^2 \frac{\partial^2 V}{\partial S^2}")
-st.write(
-    "The effect of **volatility** and **curvature** (convexity) of the option price with respect "
-    "to stock price changes.  This term accounts for how the option price reacts to the uncertainty of stock price movements"
-    " capturing the risk related to price fluctuations."
-)
-
-st.latex(r"r S \frac{\partial V}{\partial S} ")
-st.write(
-    r"The **interest on the money tied up in the hedge**.  Holding $\frac{\partial V}{\partial S}$ shares "
-    "offsets the option's sensitivity (delta) to the stock price, and those shares cost "
-    r"$S \frac{\partial V}{\partial S}$ to buy.  The stock's expected return does not appear."
-)
-
-st.latex(r"- r V")
-st.write(
-    "The **cost of carrying or financing the option's price**, discounted at the risk-free rate. "
-    "This term accounts for the fact that money tied up in the option could have earned interest elsewhere."
+st.markdown(
+    r"""
+| Term | Meaning |
+|---|---|
+| $\Theta = \frac{\partial V}{\partial t}$ (theta) | **Time decay**: how the value changes as time passes, with the stock price fixed. Usually negative for an option you hold. |
+| $\frac{1}{2} \sigma^2 S^2 \Gamma$ (gamma) | What **curvature** is worth: a hedged holder gains from moves in either direction, and more so the larger $\sigma$ is. |
+| $(r - q) S \Delta$ (delta) | The **cost of the hedge**: interest on the $\Delta$ shares held against the option, less their dividends. The stock's expected return does not appear. |
+| $- r V$ | The **interest** that the money tied up in the option could have earned. |
+"""
 )
 
 st.write(
-    "The four terms sum to zero in the Black-Scholes equation, reflecting a fair, no-arbitrage price "
-    "for the option given the underlying assumptions."
+    "The four terms sum to zero for any option on this stock, whatever its payoff: this is "
+    "what a fair, no-arbitrage price means. The payoff at expiry is what picks out the call "
+    "or the put."
 )
 
 st.markdown("#### Pricing Formulas")
@@ -163,18 +202,8 @@ st.write(
 
 st.markdown("#### Calculator")
 
-col1, col2, col3 = st.columns(3)
-with col1:
-    strike = st.number_input("Strike Price (K)", min_value=1.0, value=100.0, step=1.0)
-    spot = st.number_input(
-        "Current Stock Price (S)", min_value=1.0, value=100.0, step=1.0
-    )
-with col2:
-    expiry = st.slider("Time to Expiry (years)", 0.05, 3.0, 1.0, 0.05)
-    sigma = st.slider("Volatility (σ, %)", 1, 100, 20) / 100
-with col3:
-    rate = st.slider("Risk-free Rate (r, %)", 0.0, 10.0, 5.0, 0.25) / 100
-    dividend = st.slider("Dividend Yield (q, %)", 0.0, 10.0, 0.0, 0.25) / 100
+inputs = option_inputs()
+spot, strike, expiry, rate, sigma, dividend = inputs.args
 
 call_col, put_col = st.columns(2)
 columns_by_type: tuple[tuple[DeltaGenerator, OptionType], ...] = (
@@ -190,9 +219,28 @@ for column, option_type in columns_by_type:
 st.write("The formulae with your values:")
 show_substituted_formulae(spot, strike, expiry, rate, sigma, dividend)
 
+st.markdown("#### The Greeks of this option")
+
+st.write(
+    "Differentiating the pricing formulae gives the Greeks. Here they are for the option in "
+    "the calculator, in the order the next pages take them."
+)
+show_greeks(inputs)
+
+st.write("Put into the PDE, the values for each option sum to zero:")
+show_pde_check(inputs)
+
+st.write(
+    "**Vega** and **rho** are not in the PDE, because it treats $\\sigma$ and $r$ as "
+    "constants. They ask a different question: how would the price change if we had chosen "
+    "another value? That matters because neither is constant in real markets, and "
+    "$\\sigma$ cannot be observed at all."
+)
+
 st.caption(
     "Black, F. & Scholes, M. (1973). 'The Pricing of Options and Corporate Liabilities.' "
     "Journal of Political Economy, 81(3), 637–654. | "
     "Merton, R.C. (1973). 'Theory of Rational Option Pricing.' "
     "Bell Journal of Economics and Management Science, 4(1), 141–183."
 )
+show_chain_links("pages/01_black_scholes.py")

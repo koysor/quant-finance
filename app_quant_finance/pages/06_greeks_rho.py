@@ -1,17 +1,24 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+from option_pages import (
+    OptionInputs,
+    option_inputs,
+    option_type_radio,
+    show_chain_links,
+    show_identity,
+)
 
 from quant_finance.pricing.black_scholes import (
     OptionType,
     black_scholes_d1_d2,
+    black_scholes_delta,
+    black_scholes_price,
     black_scholes_rho,
 )
 from quant_finance.pricing.black_scholes_latex import d1_latex, d2_latex
 
 st.set_page_config(page_title="The Greeks - Rho", page_icon="📊", layout="wide")
-
-OPTION_TYPES: tuple[OptionType, ...] = ("call", "put")
 
 
 def show_substituted_formulae(
@@ -45,6 +52,43 @@ def show_substituted_formulae(
     )
 
 
+def show_derivation(inputs: OptionInputs, option_type: OptionType) -> None:
+    """Differentiate the price with respect to the rate, and link to delta."""
+    spot, _, expiry, _, _, _ = inputs.args
+    value = black_scholes_price(*inputs.args, option_type=option_type)
+    delta = black_scholes_delta(*inputs.args, option_type=option_type)
+    from_delta = expiry * (spot * delta - value)
+
+    st.markdown("#### From the Black-Scholes formula")
+    st.markdown(
+        "The rate discounts the strike, and also appears in $d_1$ and $d_2$. For a call:"
+    )
+    st.latex(
+        r"\frac{\partial C}{\partial r} = T K e^{-rT} N(d_2) "
+        r"+ S e^{-qT} N'(d_1) \frac{\partial d_1}{\partial r} "
+        r"- K e^{-rT} N'(d_2) \frac{\partial d_2}{\partial r}"
+    )
+    show_identity(inputs)
+    st.markdown(
+        r"Both derivatives equal $\sqrt{T} / \sigma$, so the last two terms cancel:"
+    )
+    st.latex(r"\rho_{\text{call}} = K T e^{-rT} N(d_2)")
+    st.markdown("Put-call parity, differentiated with respect to $r$, gives the put:")
+    st.latex(r"\rho_{\text{put}} = \rho_{\text{call}} - K T e^{-rT}")
+
+    st.markdown("##### Rho and the Black-Scholes PDE")
+    st.markdown(
+        r"Like vega, rho is **not** a term in the PDE, which treats $r$ as a constant. It "
+        "can be written using delta:"
+    )
+    st.latex(r"\rho = T \left( S \Delta - V \right)")
+    st.markdown(
+        r"$S \Delta - V$ is the cash borrowed (or, if negative, lent) to copy the option "
+        f"with shares. A higher rate changes the cost of that loan. With your values "
+        f"$T (S \\Delta - V)$ = {from_delta:.3f}."
+    )
+
+
 st.header("The Greeks - Rho")
 
 
@@ -56,7 +100,7 @@ st.write(
 )
 st.write(
     "Rho is quoted per unit of rate (a rise of 1.00, or 100 percentage points) or per percentage "
-    "point, that figure divided by 100. For example, a rho of 53 per unit is 0.53 per point: a "
+    "point, that figure divided by 100. For example, with the default inputs the call rho is about 53 per unit, or 0.53 per point: a "
     "rise in the rate from 5% to 6% adds about 53p to the option price."
 )
 st.write(
@@ -86,20 +130,9 @@ with st.expander(label="Black-Scholes Rho", expanded=False):
 
 st.markdown("#### Interactive Example")
 
-option_type = st.radio("Option Type", OPTION_TYPES, horizontal=True)
-
-col1, col2, col3 = st.columns(3)
-with col1:
-    strike = st.number_input("Strike Price (K)", min_value=1.0, value=100.0, step=1.0)
-    spot = st.number_input(
-        "Current Stock Price (S)", min_value=1.0, value=100.0, step=1.0
-    )
-with col2:
-    expiry = st.slider("Time to Expiry (years)", 0.05, 3.0, 1.0, 0.05)
-    sigma = st.slider("Volatility (σ, %)", 1, 100, 20) / 100
-with col3:
-    rate = st.slider("Risk-free Rate (r, %)", 0.0, 10.0, 5.0, 0.25) / 100
-    dividend = st.slider("Dividend Yield (q, %)", 0.0, 10.0, 0.0, 0.25) / 100
+option_type = option_type_radio()
+inputs = option_inputs()
+spot, strike, expiry, rate, sigma, dividend = inputs.args
 
 spots = np.linspace(0.5 * strike, 1.5 * strike, 300)
 
@@ -136,6 +169,9 @@ st.write(
     "Longer-dated options usually have larger rho: the strike is discounted over more time."
 )
 
+show_derivation(inputs, option_type)
+
 st.caption(
     "Hull, J.C. (2022). 'Options, Futures, and Other Derivatives', 11th ed. Pearson."
 )
+show_chain_links("pages/06_greeks_rho.py")

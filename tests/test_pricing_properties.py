@@ -7,6 +7,7 @@ Hypothesis to search for counterexamples:
 - no-arbitrage bounds, monotonicity and convexity of European prices;
 - exact identities: put-call parity, put-call symmetry, scaling;
 - the Black-Scholes PDE, satisfied by the library's own Greeks;
+- vega from gamma, and rho from delta and the price;
 - the risk-neutral density implied by the prices (Breeden-Litzenberger);
 - implied volatility recovering the volatility used to price;
 - binomial trees: exact parity on the tree, American >= European >= 0, and
@@ -29,6 +30,7 @@ from quant_finance.pricing.black_scholes import (
     black_scholes_delta,
     black_scholes_gamma,
     black_scholes_price,
+    black_scholes_rho,
     black_scholes_theta,
     black_scholes_vega,
     implied_volatility,
@@ -191,6 +193,30 @@ def test_greeks_satisfy_the_black_scholes_pde(params, option_type):
     # Each term can be large and they nearly cancel, so scale by their size.
     scale = abs(theta) + abs((r - q) * S * delta) + 0.5 * sigma**2 * S**2 * gamma
     assert lhs == pytest.approx(r * value, abs=1e-9 * max(scale, 1.0))
+
+
+@PROPERTY
+@given(options())
+def test_vega_is_proportional_to_gamma(params):
+    """Vega = sigma T S^2 Gamma."""
+    S, _, T, _, sigma, _ = params
+    expected = sigma * T * S**2 * float(black_scholes_gamma(*params))
+    assert float(black_scholes_vega(*params)) == pytest.approx(
+        expected, rel=1e-9, abs=1e-12
+    )
+
+
+@PROPERTY
+@given(options(), option_types)
+def test_rho_follows_from_delta_and_the_price(params, option_type):
+    """Rho = T (S Delta - V)."""
+    S, K, T, *_ = params
+    hedge = S * float(black_scholes_delta(*params, option_type))
+    expected = T * (hedge - price(*params, option_type))
+    # S Delta and V can nearly cancel, so scale by the size of the inputs
+    assert float(black_scholes_rho(*params, option_type)) == pytest.approx(
+        expected, abs=1e-9 * max(S, K) * T
+    )
 
 
 # --- Risk-neutral density (Breeden-Litzenberger) ----------------------------
