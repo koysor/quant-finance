@@ -33,6 +33,24 @@ st.write(
 )
 
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Bond**: a tradable loan paying interest (the **coupon**) and then the sum lent at **maturity**
+- **Gilt / Treasury**: a UK / US government bond; a **corporate bond** is issued by a company
+- **Yield**: the single yearly rate that discounts all of a bond's payments to its price
+- **Zero rate**: the rate for one payment on one date
+- **Par yield**: the coupon at which a bond would be priced at exactly 100
+- **Credit / liquidity risk**: the risk of not being repaid / of not being able to sell at a fair price
+- **Spread**: the extra yield over the government's
+- **Clean / dirty price**: without / with the interest **accrued** since the last coupon
+- **Settlement / nominal**: the day of payment / the sum repaid at maturity
+- **Basis point (bp)**: one hundredth of a percentage point
+- **DV01**: the change in value for a one basis point move
+"""
+    )
+
+
 @st.cache_data(ttl=6 * 3600, show_spinner="Downloading from the Bank of England...")
 def load_gilt_curves() -> pd.DataFrame:
     """This month's gilt spot curves, cached for six hours."""

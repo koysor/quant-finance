@@ -27,6 +27,20 @@ st.info(
 )
 
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Portfolio**: a collection of investments; a **weight** is the fraction of the money in one of them
+- **Expected return**: the average gain expected, as a percentage of what was invested
+- **Risk / volatility**: here the **standard deviation** of returns, their typical distance from the average; its square is the **variance**
+- **Correlation (ρ)**: how closely two returns move together, from −1 (opposite) to 1 (in step)
+- **Diversification**: combining assets so that their ups and downs partly cancel
+- **Minimum variance portfolio**: the mix with the least risk
+- **Hedging**: holding something that offsets another holding's risk
+"""
+    )
+
+
 st.markdown("#### Two-Asset Portfolio Mathematics")
 
 st.write(

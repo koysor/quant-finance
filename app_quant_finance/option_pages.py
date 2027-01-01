@@ -129,6 +129,45 @@ def option_type_radio() -> OptionType:
     )
 
 
+def show_terms() -> None:
+    """Explain the terms and symbols that these six pages use."""
+    with st.expander("Terms and symbols used on these pages"):
+        st.markdown(
+            r"""
+**The contract**
+
+- **Call / put**: the right, but not the obligation, to buy (call) or sell (put) a share at a fixed price
+- **Strike** $K$: that fixed price
+- **Expiry**: when the right ends; a **European** option can be used only then
+- **Payoff**: what the option is worth at expiry, $\max(S_T - K, 0)$ for a call and $\max(K - S_T, 0)$ for a put
+- **In / at / out of the money**: using the option now would pay something / the stock price is at the strike / it would pay nothing
+- **Long / short**: you have bought the option or share / you have sold it, possibly without owning it first
+
+**The inputs**
+
+- $S$: the stock price today; $S_T$ is the price at expiry
+- $T$: the time to expiry in years
+- $\sigma$, **volatility**: how much the stock price varies, as a yearly standard deviation of its returns
+- $r$, **risk-free rate**: the interest earned with no risk of loss
+- $q$, **dividend yield**: the yearly dividends as a fraction of the stock price
+
+**The maths**
+
+- $N(x)$: the probability that a standard normal variable (mean 0, variance 1) is below $x$
+- $N'(x)$: the height of the normal bell curve at $x$, the slope of $N$
+- $d_1, d_2$: measures of how far in the money the option is likely to finish, in standard deviations; see the Black-Scholes page
+- **Partial derivative** $\frac{\partial V}{\partial S}$: how fast $V$ changes with $S$ when everything else is held fixed
+
+**Markets**
+
+- **Present value**: what a later payment is worth today, after discounting at the rate $r$
+- **Hedge**: a second position that offsets the risk of the first
+- **Arbitrage**: a profit with no cost and no risk
+- **Put-call parity**: $C - P = S e^{-qT} - K e^{-rT}$, which links the prices of a European call $C$ and put $P$ with the same strike and expiry
+"""
+        )
+
+
 def show_identity(inputs: OptionInputs) -> None:
     """Show the identity that cancels terms when the price is differentiated."""
     d1, d2 = black_scholes_d1_d2(*inputs.args)

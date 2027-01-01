@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
-from option_pages import OptionInputs, option_inputs, show_chain_links
+from option_pages import OptionInputs, option_inputs, show_chain_links, show_terms
 from scipy.stats import norm
 
 from quant_finance.pricing.black_scholes import (
@@ -66,6 +66,7 @@ def show_derivation(inputs: OptionInputs) -> None:
 
 
 st.header("The Greeks - Gamma")
+show_terms()
 
 
 st.markdown("#### Gamma")

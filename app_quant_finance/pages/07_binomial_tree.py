@@ -32,6 +32,26 @@ st.write(
 )
 
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Call / put**: the right to buy / sell the stock at the **strike** $K$; the **payoff** is what that right is worth at expiry
+- **Digital call / power call**: a contract paying a fixed £1 if $S_T > K$ / paying $S_T^2 - K^2$ when that is positive
+- **European / American**: can be exercised only at expiry / at any time up to expiry; the extra value of the second is the **early-exercise premium**
+- **In the money**: exercising now would pay something; **time value** is what the option is worth above that
+- **Volatility, risk-free rate, dividend yield**: how much the stock price varies in a year; the interest earned with no risk; yearly dividends as a fraction of the stock price
+- **Arbitrage**: a profit with no cost and no risk
+- **Replicating portfolio**: shares and cash chosen to be worth exactly what the option is worth after the next step
+- **Short**: to sell shares you have borrowed, to buy them back later
+- **SDE**: stochastic differential equation: a rule for how a random quantity changes over a tiny time step
+- **Drift $\mu$, and $dW_t$**: the stock's expected rate of return; a small random shock
+- **$\mathbb{P}$ and $\mathbb{Q}$**: the real-world probabilities / the **risk-neutral** ones used for pricing, under which the stock is expected to earn $r - q$. $\mathbb{E}$ is an expected value
+- **$\mathrm{Bin}(i, p)$**: the binomial distribution: the number of successes in $i$ independent trials, each with probability $p$
+- **Central limit theorem**: a sum of many independent random steps is close to normally distributed; a price whose logarithm is normal is **lognormal**
+"""
+    )
+
+
 # ---------------------------------------------------------------------------
 # Inputs shared by every tab
 # ---------------------------------------------------------------------------

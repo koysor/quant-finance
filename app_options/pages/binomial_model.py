@@ -42,6 +42,23 @@ st.write(
 )
 
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Call option**: the right to buy the **underlying** asset (here a share) at the **strike** $K$; a put is the right to sell
+- **Expiry**: when the right ends; the **payoff** is what it is worth then
+- **European / American**: can be exercised only at expiry / at any time up to expiry
+- **Short**: to sell shares you have borrowed, to buy them back later
+- **$\Delta$ (delta)**: the number of shares that offsets the option's risk; a **delta neutral** portfolio is worth the same whichever way the stock moves
+- **Risk-free rate**: the interest earned with no risk
+- **Arbitrage**: a profit with no cost and no risk
+- **Volatility / dividend yield**: how much the share price varies in a year / yearly dividends as a fraction of the price
+- **Early exercise premium**: how much more an American option is worth than a European one
+- **Lognormal**: a quantity whose logarithm follows the bell-curve (normal) distribution
+"""
+    )
+
+
 # A node of the drawn tree: (name shown in the node, value shown below it)
 Node = tuple[str | int, str | int]
 

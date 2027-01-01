@@ -32,6 +32,22 @@ st.info(
 )
 
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Yield**: the yearly return from buying a bond at today's price and holding it to **maturity**, when the loan is repaid
+- **Tenor**: the time to maturity, such as 2Y for two years
+- **Par**: a bond's repayment value; it trades **at par** when its price equals it
+- **Bill**: government debt of a year or less that pays no interest, only its face value at the end
+- **Bond-equivalent basis**: a yearly rate worked out the same way as for bonds paying twice a year
+- **Basis point (bp)**: one hundredth of a percentage point
+- **Benchmark / swap**: a rate that others are measured against / an agreement to exchange one stream of interest payments for another
+- **Central bank**: the body that sets short-term interest rates; in the US, the Federal Reserve (a **hike** raises them)
+- **Recession**: a sustained fall in economic activity
+"""
+    )
+
+
 @st.cache_data(ttl=6 * 3600, show_spinner="Downloading yields from FRED...")
 def load_yields(
     maturities: tuple[str, ...] | None, start: dt.date, end: dt.date

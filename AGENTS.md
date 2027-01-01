@@ -212,6 +212,7 @@ These apply to all new code and to any code you change. The reader to write for 
 - A short page runs top to bottom. A page with several sections or tabs puts each in its own `show_<section>()` function with a one-line docstring, and calls them in order at the bottom
 - Calculations come from `quant_finance`, so they can be tested; plotting, widgets and one-line statistics stay in the page
 - Draw repeated charts with one helper function
+- **Every new or updated page explains every term and symbol it introduces.** Write for a reader who knows neither the finance nor the maths. Each page has an expander near the top whose label starts with "Terms" (the Black-Scholes and Greek pages share `show_terms()` in `option_pages.py`). When you add or change page text, a chart or a widget, check each term in it: explain it where it first appears or add it to that box, and remove entries the page no longer uses. `tests/test_page_conventions.py` checks that the box exists; only reading the page shows that it is complete
 - Explain the concept in plain English, give the formulae in LaTeX (in an expander if long), and cite sources in `st.caption()`
 - When restructuring a page without meaning to change it, check that it renders the same before and after
 

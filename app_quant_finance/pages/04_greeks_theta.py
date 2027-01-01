@@ -7,6 +7,7 @@ from option_pages import (
     option_type_radio,
     show_chain_links,
     show_identity,
+    show_terms,
 )
 from scipy.stats import norm
 
@@ -112,6 +113,7 @@ def show_derivation(inputs: OptionInputs, option_type: OptionType) -> None:
 
 
 st.header("The Greeks - Theta")
+show_terms()
 
 
 st.markdown("#### Theta")

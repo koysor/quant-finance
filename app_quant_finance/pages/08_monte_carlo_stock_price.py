@@ -19,6 +19,20 @@ st.write(
     "For stock prices, we simulate multiple possible price paths using geometric Brownian motion."
 )
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Geometric Brownian motion**: a model in which the percentage change in the price has a steady average plus random noise
+- **Drift / volatility**: the expected yearly return / how much returns vary, as a yearly standard deviation
+- **Log-return**: the logarithm of the new price divided by the old one
+- **Normal / lognormal**: the bell-curve distribution / a quantity whose logarithm is normal
+- **Value at Risk (VaR)**: a loss that is exceeded only rarely, for example in 5% of cases
+- **Standard error / confidence interval**: how far an estimate from random samples is likely to be from the truth / a range built to contain the true value 95 times in 100
+- **Option / derivative**: a right to buy or sell at a fixed price / any contract whose value depends on another price
+"""
+    )
+
+
 st.markdown("#### Geometric Brownian Motion Model")
 
 st.write(

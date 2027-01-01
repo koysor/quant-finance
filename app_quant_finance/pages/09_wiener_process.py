@@ -41,6 +41,22 @@ with formula_col:
     st.write("- $$W(s)$$ — value of the process at time $$s$$")
     st.write("- $$N(0, t-s)$$ — normal distribution with mean 0 and variance $$t - s$$")
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Stochastic process**: a quantity that changes randomly over time
+- **Increment**: the change in the process between two times
+- **Independent**: knowing one tells you nothing about the other
+- **Log-return**: the logarithm of the new price divided by the old one
+- **Drift / volatility**: the expected yearly return / how much returns vary
+- **Standard deviation**: the typical distance from the average; its square is the **variance**
+- **Standard error**: the typical error in an estimate made from random samples
+- **Law of large numbers**: the average of more and more samples settles on the true expected value
+- **PDF**: probability density function: the curve whose area over a range gives the probability of landing in it
+"""
+    )
+
+
 st.divider()
 
 # --- Asset Pricing ---
