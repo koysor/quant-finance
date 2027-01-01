@@ -372,6 +372,18 @@ HTTPS is handled automatically by the Caddy reverse proxy in `docker-compose.pro
 docker volume create caddy_data
 ```
 
+#### Flash card access log
+
+To show how much the flash cards are read, Caddy records each request for a page under `/flashcards/` (not the stylesheets or scripts, and nothing from the apps) as a line of JSON in `/var/log/caddy/flashcards-access.log`, on the `caddy_logs` volume. Visitors' addresses are cut to their first 24 bits (IPv4) or 48 bits (IPv6), and cookies are left out. The file is rolled and compressed at 10 MB and five old files are kept, so it cannot fill the disk.
+
+To read it all, on the server:
+
+```bash
+docker exec quant-finance-caddy-1 sh -c 'cd /var/log/caddy && cat flashcards-access.log && for f in flashcards-access-*.gz; do [ ! -e "$f" ] || zcat "$f"; done'
+```
+
+The lines include requests that are not readers: search engine and other bots, the [uptime check](../.github/workflows/DEPLOY-EC2.md#uptime) and each deployment's health checks. Filter them out by `User-Agent` and status before counting page views.
+
 **EC2 Security Group:** Ensure ports 80 and 443 are open for inbound traffic:
 
 | Port | Protocol | Source | Purpose |

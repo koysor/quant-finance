@@ -28,6 +28,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      # Flash card access log (see the Caddyfile)
+      - caddy_logs:/var/log/caddy
       # Pre-rendered flash cards site, published by the
       # quant-finance-flash-cards deploy.  The deploy workflow creates the
       # directory first, so Docker does not create it owned by root.
@@ -105,3 +107,5 @@ volumes:
     name: caddy_data
     external: true
   caddy_config:
+  caddy_logs:
+    name: caddy_logs

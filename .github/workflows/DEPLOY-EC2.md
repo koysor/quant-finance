@@ -287,7 +287,7 @@ Running a copy means a rollback, which moves the checkout, cannot change the scr
 
 Maths Python is a separate Compose project, deployed only by its own repository. This deploy does not touch it, and pruning leaves its running container alone.
 
-For more than Docker's disk use, two manual workflows use the same SSH setup: `ec2-disk-report.yml` reports usage without changing anything, and `ec2-disk-cleanup.yml` trims the systemd journal (capping it at 100M), clears the dnf cache and removes unused Docker volumes except `caddy_data`. See [TROUBLESHOOTING.md](../../docker/TROUBLESHOOTING.md#no-space-left-on-device).
+For more than Docker's disk use, two manual workflows use the same SSH setup: `ec2-disk-report.yml` reports usage without changing anything, and `ec2-disk-cleanup.yml` trims the systemd journal (capping it at 100M), clears the dnf cache and removes unused Docker volumes except `caddy_data` and `caddy_logs`. See [TROUBLESHOOTING.md](../../docker/TROUBLESHOOTING.md#no-space-left-on-device).
 
 ### Health Checks
 
@@ -312,7 +312,7 @@ The SHA-tagged images stay in GHCR. Re-running the deploy job of an earlier work
 
 ### Container Logs
 
-Each service in `docker-compose.prod.yml` keeps at most three 10 MB log files, so logs cannot fill the disk.
+Each service in `docker-compose.prod.yml` keeps at most three 10 MB log files, so logs cannot fill the disk. Caddy also records requests for flash card pages in its own size-limited file: see [Flash card access log](../../docker/README.md#flash-card-access-log).
 
 ## Secrets Required
 

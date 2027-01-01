@@ -117,7 +117,7 @@ docker compose -f docker/docker-compose.yml up --build
   - `deploy-marimo.yml` - Exports marimo notebooks to WASM, builds the library docs into `/docs/`, and deploys both to GitHub Pages, with the hand-written `landing/index.html` as the front page (`tests/test_landing_page.py` checks its links). On a push to `main` it runs only when the notebooks, `landing/`, `docs/`, `src/`, the docs or dependency files, or the workflow change
   - `uptime.yml` - Every 30 minutes, requests the public URLs and fails if one is down
   - `ec2-disk-report.yml` - Manual only: read-only disk usage report for the EC2 host (filesystems, Docker, journal, largest directories)
-  - `ec2-disk-cleanup.yml` - Manual only: trims the systemd journal and caps it at 100M, clears the dnf cache, and removes unused Docker volumes except `caddy_data`
+  - `ec2-disk-cleanup.yml` - Manual only: trims the systemd journal and caps it at 100M, clears the dnf cache, and removes unused Docker volumes except `caddy_data` and `caddy_logs`
 - **Pre-commit hooks** - Local code quality enforcement (detect-secrets, ruff check, ruff format, mypy on the library and the pages)
 
 ### Environment

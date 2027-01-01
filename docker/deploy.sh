@@ -136,6 +136,13 @@ check() {
                 "https://koysor.duckdns.org/$app"
             echo "$app OK"
         done
+        # Those requests should have been logged.  Only a warning, and no
+        # figures, as the workflow's output is public.
+        if compose exec -T caddy test -s /var/log/caddy/flashcards-access.log; then
+            echo "Flash cards access log OK"
+        else
+            echo "WARNING: nothing in the flash cards access log"
+        fi
     fi
 }
 
