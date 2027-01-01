@@ -324,6 +324,16 @@ df = duckdb.sql(
 
 Yahoo's terms limit redistribution, so keep the files out of the repository.
 
+#### History from OptionsDX
+
+Past chains cannot be fetched from Yahoo. [OptionsDX](https://www.optionsdx.com) offers end-of-day SPX quotes as monthly text files. Zip the downloads and convert them, without unpacking:
+
+```bash
+uv run python -m quant_finance.data_ingestion.optionsdx raw.zip --directory ~/market-data
+```
+
+This writes `~/market-data/options_history/symbol=SPX/date=YYYY-MM-DD/1600.parquet`, one row per contract. It drops rows dated when the exchange was closed and leaves negative implied volatilities empty; the module docstring has the details. Keep the history apart from the snapshots: it is quoted at 16:00, not 15:45, and has no open interest or contract symbol. The data is licensed, so keep it out of the repository.
+
 #### 2.4 Options with Greeks
 
 Yahoo Finance provides implied volatility but no Greeks. Compute them from the chain with the Black-Scholes functions in `quant_finance.pricing.black_scholes`. (`fetch_greeks()` is deprecated: despite its name it returns the chain without Greeks.)
