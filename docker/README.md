@@ -365,6 +365,7 @@ HTTPS is handled automatically by the Caddy reverse proxy in `docker-compose.pro
 - Routes path-based URLs to the correct container
 
 **Configuration:** The routing rules are defined in `docker/Caddyfile`.
+Caddy also answers `/robots.txt` itself, allowing search engines in and naming the flash cards' sitemap.
 
 **Certificates:** Stored in the `caddy_data` Docker volume. This volume is declared as `external` so it survives `docker system prune`. Create it once before first deployment:
 
