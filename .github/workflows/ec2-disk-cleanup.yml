@@ -2,9 +2,9 @@ name: EC2 disk cleanup
 
 # Frees disk space on the EC2 host: trims the systemd journal and caps it at
 # 100M, clears the dnf cache, and removes unused Docker volumes other than
-# caddy_data (the HTTPS certificates). Run it from the Actions tab (or
-# `gh workflow run ec2-disk-cleanup.yml`). See ec2-disk-report.yml to check
-# usage first.
+# caddy_data (the HTTPS certificates) and caddy_logs (the flash card access
+# log). Run it from the Actions tab (or `gh workflow run ec2-disk-cleanup.yml`).
+# See ec2-disk-report.yml to check usage first.
 on:
   workflow_dispatch:
 
@@ -62,9 +62,9 @@ jobs:
           section "Clear the dnf cache"
           sudo dnf clean all
 
-          section "Remove unused Docker volumes (keeping caddy_data)"
+          section "Remove unused Docker volumes (keeping caddy_data and caddy_logs)"
           for v in $(docker volume ls -q -f dangling=true); do
-            if [ "$v" != caddy_data ]; then
+            if [ "$v" != caddy_data ] && [ "$v" != caddy_logs ]; then
               docker volume rm "$v"
             fi
           done

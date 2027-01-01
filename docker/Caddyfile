@@ -4,6 +4,31 @@ koysor.duckdns.org {
 	@root path /
 	redir @root /quant/ permanent
 
+	# Records requests for flash card pages, to see how much the site is read.
+	# Addresses are cut short, so a log line does not identify a reader, and
+	# the size limit stops the log filling the disk.
+	@not_flashcards not path /flashcards/*
+	log_skip @not_flashcards
+	log_skip /flashcards/static/*
+
+	log {
+		output file /var/log/caddy/flashcards-access.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask 24 48
+				request>client_ip ip_mask 24 48
+				request>headers>Cookie delete
+				request>headers>X-Forwarded-For delete
+				request>tls delete
+				resp_headers delete
+			}
+		}
+	}
+
 	handle /options/* {
 		reverse_proxy options:8501
 	}
