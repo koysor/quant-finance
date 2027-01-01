@@ -18,6 +18,12 @@ Yahoo Finance only shows an option chain as it is now. `snapshot` saves every ex
 
 ::: quant_finance.data_ingestion.snapshot
 
+## OptionsDX history
+
+Past option chains cannot be fetched from Yahoo Finance. `optionsdx` converts a zip of [OptionsDX](https://www.optionsdx.com) end-of-day files to Parquet.
+
+::: quant_finance.data_ingestion.optionsdx
+
 ## Cache
 
 ::: quant_finance.data_ingestion.DuckDBCache

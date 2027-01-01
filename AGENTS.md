@@ -39,7 +39,7 @@ The codebase follows a modular structure:
   - `portfolio/` - Modern Portfolio Theory and CAPM (`mpt`, `capm`)
   - `stochastic/` - Simulated paths (GBM, Wiener process, random walk)
   - `rates/` - Zero curves and bootstrapping (`curve`), the Bank of England gilt curve (`gilt`), and US Treasury par yields from FRED (`treasury`); no DuckDB or yfinance, so apps can use it without loading them
-  - `data_ingestion/` - Data fetching package with caching (DuckDB), rate limiting, and retry logic; provides `EquityFetcher`, `OptionsFetcher`, `FixedIncomeFetcher`, and `snapshot` (a command that saves whole option chains to Parquet)
+  - `data_ingestion/` - Data fetching package with caching (DuckDB), rate limiting, and retry logic; provides `EquityFetcher`, `OptionsFetcher`, `FixedIncomeFetcher`, `snapshot` (a command that saves whole option chains to Parquet), and `optionsdx` (a command that converts bought or downloaded end-of-day option history to Parquet)
 
 - **`projects/`** - Portfolio projects; see `projects/README.md` for the required structure and write-up
 
