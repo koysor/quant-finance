@@ -29,6 +29,16 @@ koysor.duckdns.org {
 		}
 	}
 
+	# Lets search engines in and points them at the flash cards' sitemap.
+	handle /robots.txt {
+		respond <<ROBOTS
+			User-agent: *
+			Disallow:
+			Sitemap: https://koysor.duckdns.org/flashcards/sitemap.xml
+
+			ROBOTS 200
+	}
+
 	handle /options/* {
 		reverse_proxy options:8501
 	}
