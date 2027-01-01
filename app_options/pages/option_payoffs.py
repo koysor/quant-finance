@@ -70,6 +70,19 @@ st.write(
     "less the payoff for selling it. The chart shows profit, ignoring interest on the premium."
 )
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Call / put**: the right to buy / sell a share at a fixed price
+- **Strike**: that fixed price
+- **Expiry**: when the right ends
+- **Premium**: the price paid for the option
+- **Long / short**: you bought the option / you sold it
+- **Break-even**: the share price at expiry at which there is neither profit nor loss
+"""
+    )
+
+
 option_position_type = st.selectbox(
     "Select Option Position Type",
     list(POSITIONS),

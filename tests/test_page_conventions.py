@@ -76,3 +76,27 @@ def test_british_english(page):
         for match in AMERICAN.findall(token.string)
     ]
     assert not found, f"American spellings (line, word): {found}"
+
+
+def has_terms_box(page):
+    """Whether the page has a glossary, its own or the shared one."""
+    tree = ast.parse(page.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        if isinstance(node.func, ast.Name) and node.func.id == "show_terms":
+            return True
+        if (
+            isinstance(node.func, ast.Attribute)
+            and node.func.attr == "expander"
+            and node.args
+            and isinstance(node.args[0], ast.Constant)
+            and str(node.args[0].value).startswith("Terms")
+        ):
+            return True
+    return False
+
+
+@pytest.mark.parametrize("page", PAGES, ids=page_id)
+def test_terms_are_explained(page):
+    assert has_terms_box(page), 'no "Terms ..." expander: see AGENTS.md'

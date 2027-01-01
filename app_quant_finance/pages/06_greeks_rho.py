@@ -7,6 +7,7 @@ from option_pages import (
     option_type_radio,
     show_chain_links,
     show_identity,
+    show_terms,
 )
 
 from quant_finance.pricing.black_scholes import (
@@ -90,6 +91,7 @@ def show_derivation(inputs: OptionInputs, option_type: OptionType) -> None:
 
 
 st.header("The Greeks - Rho")
+show_terms()
 
 
 st.markdown("#### Rho")

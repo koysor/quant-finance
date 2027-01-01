@@ -28,6 +28,26 @@ st.info(
 )
 
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Call / put**: the right to buy / sell a share at the **strike** price; a **European** option can be exercised only at expiry, an **American** one at any time before
+- **Premium**: the price paid for an option
+- **Long / short**: bought / sold; to short a share is to sell a borrowed one
+- **Zero-coupon bond**: a loan that pays no interest on the way, only a fixed sum at the end
+- **Present value**: what a later payment is worth today; with **continuous compounding** it is the payment times $e^{-rT}$
+- **Arbitrage**: a profit with no cost and no risk
+- **Forward**: an agreement to buy at a fixed price on a later date, which both sides must honour
+- **At the money (ATM)**: the share price equals the strike
+- **Intrinsic / time value**: what exercising now would pay / the rest of the option's price
+- **Volatility**: how much the share price varies in a year
+- **Dividend**: cash paid to shareholders, which option holders do not receive
+- **Transaction costs / bid-ask spread**: the costs of trading / the gap between the price to sell and the price to buy
+- **Market maker**: a firm that stands ready both to buy and to sell
+"""
+    )
+
+
 def show_formula() -> None:
     """The parity relationship and its terms."""
     st.markdown("#### The Put-Call Parity Relationship")

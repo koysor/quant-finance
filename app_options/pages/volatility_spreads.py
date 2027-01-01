@@ -833,6 +833,27 @@ STRATEGIES = {
 
 st.header("Volatility Spreads")
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Volatility spread**: a combination of options whose profit depends mainly on how far the share price moves, not on which way
+- **Call / put**: the right to buy / sell a share at the **strike** price, until **expiry**
+- **Premium**: the price of an option; a **net debit** means the combination costs money to set up, a **net credit** that it pays you
+- **Long / short**: bought / sold
+- **ATM / OTM**: at the money: share price at the strike / out of the money: exercising now would pay nothing
+- **Break-even**: the share price at which there is neither profit nor loss
+- **Volatility / implied volatility (IV)**: how much the share price varies in a year / the volatility that makes a pricing model match the option's market price
+- **Time decay**: the value an option loses as expiry approaches
+- **Near-, mid- and far-term**: the sooner and later expiry dates
+- **Bull / bear spread**: a pair of options that gains if the price rises / falls
+- **Vertical / horizontal spread**: options differing in strike / in expiry
+- **Term structure**: how implied volatility differs between expiry dates
+- **Rally**: a sharp rise in the price
+- **Arbitrage and put-call parity**: a profit with no cost and no risk, and the price link between a call and a put that rules it out
+"""
+    )
+
+
 strategy = st.selectbox(
     "Volatility Spreads",
     list(STRATEGIES),

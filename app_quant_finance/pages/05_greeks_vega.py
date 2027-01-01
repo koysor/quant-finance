@@ -1,7 +1,13 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
-from option_pages import OptionInputs, option_inputs, show_chain_links, show_identity
+from option_pages import (
+    OptionInputs,
+    option_inputs,
+    show_chain_links,
+    show_identity,
+    show_terms,
+)
 from scipy.stats import norm
 
 from quant_finance.pricing.black_scholes import (
@@ -76,6 +82,7 @@ def show_derivation(inputs: OptionInputs) -> None:
 
 
 st.header("The Greeks - Vega")
+show_terms()
 
 
 st.markdown("#### Vega")
@@ -86,7 +93,7 @@ st.write(
 )
 st.write(
     "Vega is quoted in two ways, so always check the convention. Per unit of volatility it is the change in "
-    "price if volatility rose by 1.00 (100 vol points); per vol point it is that figure divided by 100. For "
+    "price if volatility rose by 1.00 (100 vol points); per vol point (one percentage point of volatility) it is that figure divided by 100. For "
     "example, with the default inputs vega is about 37.5 per unit of volatility, or 0.375 per vol point: a rise "
     "in volatility from 20% to 21% increases the option price by about 0.38."
 )

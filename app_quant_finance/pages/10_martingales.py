@@ -21,6 +21,23 @@ st.write(
     "what you have now, regardless of your past wins or losses."
 )
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Conditional expectation**: the average value expected, given what is already known
+- **Drift**: a tendency to move up or down on average
+- **Probability measure**: a way of assigning probabilities to outcomes; two are **equivalent** if they agree on which outcomes are possible
+- **Discounted price**: a future price converted into today's money using the risk-free interest rate
+- **Risk-neutral measure**: the probabilities under which every discounted price is a martingale
+- **Arbitrage**: a profit with no cost and no risk
+- **Derivative / payoff**: a contract whose value depends on another price / what it pays
+- **Risk premium**: the extra return investors expect for taking a risk
+- **Stopping time**: a rule for when to stop that uses only what has happened so far
+- **Doubling strategy**: doubling the bet after every loss, so that the first win recovers all losses plus £1
+"""
+    )
+
+
 st.markdown("#### The Symmetric Random Walk")
 st.write(
     "A simple example of a martingale is a symmetric random walk. "

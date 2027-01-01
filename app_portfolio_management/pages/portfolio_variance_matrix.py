@@ -24,6 +24,23 @@ st.info(
 )
 
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Weight**: the fraction of the money invested in an asset
+- **Volatility (σ) / variance**: the typical spread of an asset's returns / its square
+- **Covariance / correlation (ρ)**: whether two returns move together / the same on a scale from −1 to 1
+- **Matrix / vector / transpose**: a grid of numbers / a single column or row of them / rows and columns swapped
+- **Quadratic form**: an expression such as **w**ᵀ**Σw**, made of products of pairs of weights
+- **Eigenvalues / positive semi-definite**: numbers describing how a matrix stretches each of its main directions / none is negative, so no mix of assets has a negative variance
+- **Optimisation / quadratic programming**: finding the best weights / a method for doing so when the formula is quadratic
+- **Factor model / regression**: explaining returns by a few common causes / fitting that relationship to data
+- **Principal Component Analysis**: finding the few directions along which returns vary most
+- **Diversification benefit**: how much lower the portfolio's volatility is than the weighted average of its parts
+"""
+    )
+
+
 st.markdown("#### Why Linear Algebra in Portfolio Management?")
 
 st.write("""

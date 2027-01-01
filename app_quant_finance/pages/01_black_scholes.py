@@ -4,6 +4,7 @@ from option_pages import (
     OptionInputs,
     option_inputs,
     show_chain_links,
+    show_terms,
 )
 from streamlit.delta_generator import DeltaGenerator
 
@@ -109,6 +110,7 @@ def show_pde_check(inputs: OptionInputs) -> None:
 
 
 st.header("Black-Scholes Model")
+show_terms()
 
 
 st.write(
@@ -195,9 +197,25 @@ latex_prices = r"""
 st.code(latex_prices, language="latex")
 st.latex(latex_prices)
 
-st.write(
-    "$N$ is the standard normal cumulative distribution function.  $N(d_2)$ is the risk-neutral "
-    "probability that a call finishes in the money."
+st.write("$N$ is the standard normal cumulative distribution function.")
+
+st.markdown("##### What $d_1$ and $d_2$ mean")
+st.markdown(
+    r"""
+Both measure how far in the money the option is likely to finish, counted in standard deviations.
+They are worked out in the **risk-neutral** world, a pricing device in which the stock is expected
+to grow at $r - q$, whatever investors really expect.
+
+- **$d_2$**: in that world $\ln S_T$ is normally distributed with mean $\ln S + (r - q - \frac{1}{2}\sigma^2) T$
+  and standard deviation $\sigma \sqrt{T}$. $d_2$ is the number of standard deviations by which the mean
+  lies above $\ln K$, so **$N(d_2)$ is the risk-neutral probability that a call finishes in the money**.
+- **$d_1$**: the same distance with each outcome weighted by the stock price at expiry, which raises the
+  mean by $\sigma^2 T$. A call holder receives the share only when $S_T > K$, which is when it is worth
+  more. So $S e^{-qT} N(d_1)$ is **today's value of receiving the share if the call finishes in the money**,
+  and $e^{-qT} N(d_1)$ is the call's delta.
+
+The call price is that value less $K e^{-rT} N(d_2)$, today's value of paying the strike in the same cases.
+"""
 )
 
 st.markdown("#### Calculator")

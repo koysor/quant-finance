@@ -23,6 +23,7 @@ Follow "Code Standards" in `AGENTS.md`. In addition, the page has:
 5. **Mathematical formulation** — LaTeX via `st.latex()` with corresponding `st.code(latex_code, language="latex")`
 6. **Interactive example** — sliders or inputs with a matplotlib visualisation
 7. **Citation** — `st.caption()` with author and year
+8. **Terms** — `st.expander("Terms used on this page")` near the top, explaining every term and symbol the page introduces that is not explained where it first appears
 
 Create the file at: `app_$0/pages/$1.py`
 

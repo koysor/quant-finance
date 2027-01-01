@@ -46,6 +46,24 @@ st.info(
 )
 
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Return**: the gain or loss on an investment as a percentage of what was paid
+- **Market portfolio**: all risky assets held in proportion to their value; a broad share index stands in for it
+- **Risk-free rate**: the return available with no risk, such as on short-term government debt
+- **Volatility (σ) / variance**: the typical spread of returns / its square
+- **Covariance / correlation (ρ)**: whether two returns move together / the same on a scale from −1 to 1
+- **Systematic / idiosyncratic risk**: risk from the whole market / risk particular to one company
+- **Diversification**: holding many assets so that their separate risks partly cancel
+- **Efficient portfolio**: one with the highest expected return for its level of risk
+- **Utility**: the satisfaction an investor gets from wealth
+- **Size, value and momentum**: the tendencies of small companies, cheap shares and recent winners to earn different returns from what beta predicts
+- **Cost of equity**: the return shareholders require for investing in a company
+"""
+    )
+
+
 st.markdown("#### The CAPM Equation")
 
 st.write("The expected return of an asset according to CAPM is given by:")

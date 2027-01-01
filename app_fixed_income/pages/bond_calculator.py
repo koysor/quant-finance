@@ -27,6 +27,25 @@ st.write(
 )
 
 
+with st.expander("Terms used on this page"):
+    st.markdown(
+        r"""
+- **Bond**: a loan that can be traded: it pays interest and then returns the sum lent
+- **Gilt / Treasury**: a bond issued by the UK / US government
+- **Coupon**: the yearly interest, as a percentage of the sum lent
+- **Nominal (face value)**: the sum repaid at **maturity**, the bond's final date
+- **Yield**: the single yearly rate that discounts all the payments to today's price
+- **Present value**: what a later payment is worth today
+- **Settlement**: the day the money and the bond change hands
+- **Accrued interest**: the share of the next coupon earned by the seller since the last one
+- **Clean / dirty price**: the quoted price without accrued interest / the amount actually paid, which includes it
+- **Basis point (bp)**: one hundredth of a percentage point
+- **Duration, DV01 and convexity**: measures of how the price responds to the yield, explained under **Risk** below
+- **Actual/actual**: interest accrues by the actual number of days out of the actual days in the coupon period
+"""
+    )
+
+
 market = st.radio("Bond type", ["UK gilt", "US Treasury"], horizontal=True)
 
 today = dt.date.today()
