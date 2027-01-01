@@ -46,7 +46,7 @@ Read one feature from the calculation outwards. Black-Scholes is a good first on
 
 1. [`src/quant_finance/pricing/black_scholes.py`](src/quant_finance/pricing/black_scholes.py): the calculation, with the formulae in the docstrings.
 2. [`tests/test_black_scholes.py`](tests/test_black_scholes.py): how it is used and what it must return.
-3. [`app_quant_finance/pages/greeks_delta.py`](app_quant_finance/pages/greeks_delta.py): a short Streamlit page that imports it and draws it.
+3. [`app_quant_finance/pages/02_greeks_delta.py`](app_quant_finance/pages/02_greeks_delta.py): a short Streamlit page that imports it and draws it.
 4. [`docs/pricing/black-scholes.md`](docs/pricing/black-scholes.md) and [`docs/conventions.md`](docs/conventions.md): the model, and the units used throughout.
 
 The house rules are under "Code Standards" in [AGENTS.md](AGENTS.md). In short:

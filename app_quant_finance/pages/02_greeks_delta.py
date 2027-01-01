@@ -1,6 +1,13 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+from option_pages import (
+    OPTION_TYPES,
+    OptionInputs,
+    option_inputs,
+    show_chain_links,
+    show_identity,
+)
 
 from quant_finance.pricing.black_scholes import (
     black_scholes_d1_d2,
@@ -32,6 +39,36 @@ def show_substituted_formulae(
     st.caption(
         "Rates and volatility are shown as decimals. Results are calculated from "
         "unrounded values, so working from the rounded figures can differ slightly."
+    )
+
+
+def show_derivation(inputs: OptionInputs) -> None:
+    """Differentiate the pricing formulae with respect to the stock price."""
+    st.markdown("#### From the Black-Scholes formula")
+    st.markdown("Start from the price of a call and differentiate with respect to $S$:")
+    st.latex(r"C = S e^{-qT} N(d_1) - K e^{-rT} N(d_2)")
+    st.latex(
+        r"\frac{\partial C}{\partial S} = e^{-qT} N(d_1) "
+        r"+ S e^{-qT} N'(d_1) \frac{\partial d_1}{\partial S} "
+        r"- K e^{-rT} N'(d_2) \frac{\partial d_2}{\partial S}"
+    )
+    show_identity(inputs)
+    st.markdown(
+        r"Also $d_2 = d_1 - \sigma \sqrt{T}$, so "
+        r"$\frac{\partial d_1}{\partial S} = \frac{\partial d_2}{\partial S}$. The last "
+        "two terms cancel, leaving:"
+    )
+    st.latex(r"\Delta_{\text{call}} = e^{-qT} N(d_1)")
+    st.markdown(
+        "For a put there is no need to start again. Differentiate put-call parity:"
+    )
+    st.latex(
+        r"C - P = S e^{-qT} - K e^{-rT} \quad \Rightarrow \quad "
+        r"\Delta_{\text{put}} = \Delta_{\text{call}} - e^{-qT}"
+    )
+    st.markdown(
+        r"In the Black-Scholes PDE, delta appears as $(r - q) S \Delta$: the cost of "
+        "holding the shares that hedge the option."
     )
 
 
@@ -72,18 +109,8 @@ with st.expander(label="Black-Scholes Delta", expanded=False):
 
 st.markdown("#### Interactive Example")
 
-col1, col2, col3 = st.columns(3)
-with col1:
-    strike = st.number_input("Strike Price (K)", min_value=1.0, value=100.0, step=1.0)
-    spot = st.number_input(
-        "Current Stock Price (S)", min_value=1.0, value=100.0, step=1.0
-    )
-with col2:
-    expiry = st.slider("Time to Expiry (years)", 0.05, 3.0, 1.0, 0.05)
-    sigma = st.slider("Volatility (σ, %)", 1, 100, 20) / 100
-with col3:
-    rate = st.slider("Risk-free Rate (r, %)", 0.0, 10.0, 5.0, 0.25) / 100
-    dividend = st.slider("Dividend Yield (q, %)", 0.0, 10.0, 0.0, 0.25) / 100
+inputs = option_inputs()
+spot, strike, expiry, rate, sigma, dividend = inputs.args
 
 spots = np.linspace(0.5 * strike, 1.5 * strike, 300)
 args = (strike, expiry, rate, sigma, dividend)
@@ -91,8 +118,14 @@ call_delta = black_scholes_delta(spot, *args, option_type="call")
 put_delta = black_scholes_delta(spot, *args, option_type="put")
 
 fig, ax = plt.subplots(figsize=(10, 5))
-ax.plot(spots, black_scholes_delta(spots, *args, option_type="call"), label="Call")
-ax.plot(spots, black_scholes_delta(spots, *args, option_type="put"), label="Put")
+for fraction, colour in zip((1.0, 0.25, 1 / 12), ("C0", "C1", "C2"), strict=True):
+    time = expiry * fraction
+    for option_type, style in zip(OPTION_TYPES, ("-", "--"), strict=True):
+        values = black_scholes_delta(
+            spots, strike, time, rate, sigma, dividend, option_type=option_type
+        )
+        label = f"{option_type.title()}, T = {time:.2f} years"
+        ax.plot(spots, values, style, color=colour, label=label)
 ax.axvline(spot, color="grey", linestyle="--", linewidth=1, label=f"S = {spot:.0f}")
 ax.axhline(0, color="black", linewidth=0.5)
 ax.set_xlabel("Stock Price (S)")
@@ -141,6 +174,9 @@ st.write(
     "**rebalancing** or **dynamic hedging**."
 )
 
+show_derivation(inputs)
+
 st.caption(
     "Hull, J.C. (2022). 'Options, Futures, and Other Derivatives', 11th ed. Pearson."
 )
+show_chain_links("pages/02_greeks_delta.py")

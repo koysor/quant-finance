@@ -77,3 +77,7 @@ source = ["quant_finance"]
 [tool.coverage.report]
 # Library coverage was 71% when this was set; raise it as coverage grows
 fail_under = 70
+
+[tool.pytest.ini_options]
+# `streamlit run` puts the entry script's folder on the import path; do the same
+pythonpath = ["app_quant_finance"]
