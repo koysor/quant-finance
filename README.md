@@ -23,7 +23,7 @@ Gilt and Treasury zero curves from Bank of England and FRED data, and a bond's G
 | Path | Contents |
 |------|----------|
 | [`projects/`](projects/README.md) | Self-contained projects, each with a question, results and limitations |
-| `src/quant_finance/` | Installable library: `pricing`, `options`, `portfolio`, `stochastic` and [`data_ingestion`](src/quant_finance/data_ingestion/README.md) |
+| `src/quant_finance/` | Installable library: `pricing`, `options`, `volatility`, `portfolio`, `stochastic` and [`data_ingestion`](src/quant_finance/data_ingestion/README.md) |
 | `app_*/` | Streamlit apps for quantitative finance, options, fixed income and portfolio management |
 | `notebooks/` | Marimo notebooks exported to WebAssembly for GitHub Pages; `notebooks/local/` holds those that need live data |
 | `tests/` | pytest suite covering the library, the Streamlit pages and the published notebooks |

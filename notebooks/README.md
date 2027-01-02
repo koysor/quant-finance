@@ -23,4 +23,5 @@ Notebooks in `local/` require live market data or the `quant_finance` library an
 |----------|---------------|
 | S&P 500 data ingestion | `uv run marimo edit notebooks/local/sp500_data_ingestion.py` |
 | Data ingestion examples | `uv run marimo edit notebooks/local/data_ingestion_examples.py` |
+| SPX implied volatility smiles (needs the option history) | `uv run marimo edit notebooks/local/volatility_smile.py` |
 | Yahoo Finance index prices | `uv run marimo edit notebooks/local/yfinance_index_prices.py` |

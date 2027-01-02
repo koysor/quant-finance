@@ -36,6 +36,7 @@ The codebase follows a modular structure:
 - **`src/quant_finance/`** - Installable library; put reusable calculations here, not in pages
   - `pricing/` - Pricing models, Greeks, implied volatility and no-arbitrage relationships (`black_scholes`, `binomial`, `parity`), gilt and Treasury bond pricing and risk (`bond`), and credit spreads over a zero curve (`spread`)
   - `options/` - Option and multi-leg strategy payoffs
+  - `volatility/` - Implied volatility smiles from a day's option quotes, with forwards from put-call parity (`chain`)
   - `portfolio/` - Modern Portfolio Theory and CAPM (`mpt`, `capm`)
   - `stochastic/` - Simulated paths (GBM, Wiener process, random walk)
   - `rates/` - Zero curves and bootstrapping (`curve`), the Bank of England gilt curve (`gilt`), and US Treasury par yields from FRED (`treasury`); no DuckDB or yfinance, so apps can use it without loading them

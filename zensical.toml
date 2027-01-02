@@ -30,6 +30,7 @@ nav = [
     { "Payoffs and strategies" = "options/payoffs.md" },
     { "Static arbitrage" = "options/arbitrage.md" },
   ] },
+  { "Implied volatility smiles" = "volatility.md" },
   { "Stochastic processes" = "stochastic/paths.md" },
   { "Portfolio theory" = [
     { "Modern Portfolio Theory" = "portfolio/mpt.md" },
