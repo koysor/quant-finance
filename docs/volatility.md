@@ -16,7 +16,7 @@ The line is fitted to mid prices of strikes within 5% of the money with the Thei
 
 ## Volatilities
 
-Each strike uses its out-of-the-money option: the put if \(K < F_T\), otherwise the call. Its price divided by \(D_T\) is Black's formula on the forward, which `implied_volatility` solves with the forward as the spot and a zero rate. The bid, mid and ask prices each give a volatility. Strikes are reported with their log-moneyness \(k = \ln(K / F_T)\).
+Each strike uses its out-of-the-money option: the put if \(K < F_T\), otherwise the call. Its price divided by \(D_T\) is Black's formula on the forward, which `implied_volatility` solves with the forward as the spot and a zero rate. The bid, mid and ask prices each give a volatility. Strikes are reported with their log-moneyness \(y = \ln(K / F_T)\).
 
 ## Assumptions and limitations
 
@@ -26,3 +26,25 @@ Each strike uses its out-of-the-money option: the put if \(K < F_T\), otherwise 
 - The discount factor of an expiry a few days away is poorly determined, since it is so close to 1. This barely affects the volatility.
 
 ::: quant_finance.volatility.chain
+
+## Surface
+
+The smiles of one day are joined into a surface by linear interpolation of total variance \(w = \sigma^2 T\), first along \(y\) within each expiry and then along \(T\) between expiries. Nothing is extrapolated. This is not a fitted model and it is not checked for arbitrage.
+
+::: quant_finance.volatility.surface
+
+## Publishing for the web app
+
+The options app has two pages, volatility smile and volatility surface, that read smiles worked out beforehand:
+
+```bash
+uv run python -m quant_finance.volatility.publish 2023-03-15
+```
+
+This writes `~/data/quant-finance/volatility/2023-03-15.csv`, holding volatilities and forwards but no prices. The app reads the folder named by `VOLATILITY_DATA_DIR`, or that one. In production it is `~/volatility-data` on the EC2 host, copied there by hand:
+
+```bash
+scp ~/data/quant-finance/volatility/*.csv ec2-user@<EC2 address>:volatility-data/
+```
+
+::: quant_finance.volatility.publish

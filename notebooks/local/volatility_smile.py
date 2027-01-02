@@ -25,7 +25,7 @@ def _(mo):
     The **implied volatility** of an option is the volatility at which the
     Black-Scholes formula gives its market price. Plotted against strike for one
     expiry date, it forms the **smile**. The horizontal axis is
-    **log-moneyness** \\(\\ln(K / F_T)\\), where \\(K\\) is the strike and
+    **log-moneyness** \\(y = \\ln(K / F_T)\\), where \\(K\\) is the strike and
     \\(F_T\\) the forward price for that expiry: 0 is at the money, negative
     values are lower strikes. The shaded band runs from the volatility of the
     bid (best buying price) to that of the ask (best selling price).
