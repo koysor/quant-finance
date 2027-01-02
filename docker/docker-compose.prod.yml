@@ -48,8 +48,8 @@ services:
     expose:
       - "8501"
     restart: unless-stopped
-    mem_limit: 180m
-    memswap_limit: 256m
+    mem_limit: 240m
+    memswap_limit: 384m
     environment:
       - STREAMLIT_SERVER_HEADLESS=true
       - STREAMLIT_SERVER_BASE_URL_PATH=quant
@@ -63,14 +63,20 @@ services:
     expose:
       - "8501"
     restart: unless-stopped
-    mem_limit: 180m
-    memswap_limit: 256m
+    mem_limit: 240m
+    memswap_limit: 384m
     environment:
       - STREAMLIT_SERVER_HEADLESS=true
       - STREAMLIT_SERVER_BASE_URL_PATH=options
       - MALLOC_ARENA_MAX=2
       - PYTHONOPTIMIZE=1
       - PYTHONDONTWRITEBYTECODE=1
+      - VOLATILITY_DATA_DIR=/data/volatility
+    volumes:
+      # Smiles for the volatility pages, copied to the host by hand. The deploy
+      # workflow creates the directory first, so Docker does not create it
+      # owned by root.
+      - ${HOME}/volatility-data:/data/volatility:ro
 
   fixed-income:
     logging: *logging

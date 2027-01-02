@@ -88,7 +88,7 @@ deploy() {
     # Caddy mounts the flash cards site from here (published by the
     # quant-finance-flash-cards deploy).  Create it first, or Docker creates it
     # owned by root and that deploy cannot write to it.
-    mkdir -p "$HOME/flashcards-site"
+    mkdir -p "$HOME/flashcards-site" "$HOME/volatility-data"
 
     # From here the running containers change.  Rolling back needs an earlier
     # image for every app.
